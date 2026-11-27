@@ -540,21 +540,73 @@ export const resetServerOAuth = async (): Promise<boolean> => {
 // Active OAuth Popup Window Tracker (prevents opening multiple popups and Firefox suppression)
 let activeOAuthWindow: Window | null = null;
 
+// Public OAuth Client ID for Drive Therapy Studio (static GitHub Pages / drivetherapy.work.gd fallback)
+export const PUBLIC_GOOGLE_CLIENT_ID =
+  '980070202855-3rc8eupk8t6b3v6huso4fk6g8q81evkh.apps.googleusercontent.com';
+
+export function isStaticHostedOrigin(hostname: string = window.location.hostname): boolean {
+  const host = (hostname || '').toLowerCase();
+  return (
+    host === 'drivetherapy.work.gd' ||
+    host === 'www.drivetherapy.work.gd' ||
+    host.endsWith('.github.io') ||
+    host === 'drivetherapy.freedev.app'
+  );
+}
+
+export function buildStaticBrowserOAuthUrl(options?: DirectOAuthOptions): string {
+  const randomBytes = new Uint8Array(16);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(randomBytes);
+  }
+  const state = Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+  try {
+    sessionStorage.setItem('dt_static_oauth_state', state);
+  } catch {
+    // ignore storage restriction
+  }
+
+  const baseUrl = `${window.location.origin}${window.location.pathname.startsWith('/drivetherapy/') ? '/drivetherapy' : ''}`;
+  const redirectUri = `${baseUrl}/oauth-callback.html`;
+  const scopes = [
+    'openid',
+    'https://www.googleapis.com/auth/userinfo.profile',
+    'https://www.googleapis.com/auth/userinfo.email',
+    'https://www.googleapis.com/auth/drive.readonly',
+    'https://www.googleapis.com/auth/drive.file',
+  ].join(' ');
+
+  const params = new URLSearchParams({
+    client_id: PUBLIC_GOOGLE_CLIENT_ID,
+    redirect_uri: redirectUri,
+    response_type: 'token',
+    scope: scopes,
+    include_granted_scopes: 'true',
+    prompt: options?.prompt || 'select_account consent',
+    state,
+  });
+  return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+}
+
 export interface DirectOAuthOptions {
   service?: 'drive' | 'music' | 'workspace';
   prompt?: string;
 }
 
-// Start Direct Server OAuth 2.0 PKCE flow in top-level window
+// Start Direct Server OAuth 2.0 PKCE flow (or Browser OAuth on static GitHub Pages hosts)
 // Synchronous window.open called immediately within user click gesture - immune to browser popup suppression!
 export const startDirectServerOAuth = (options?: DirectOAuthOptions): Window | null => {
   try {
-    const params = new URLSearchParams();
-    if (options?.service) params.set('service', options.service);
-    if (options?.prompt) params.set('prompt', options.prompt);
-    const qs = params.toString() ? `?${params.toString()}` : '';
-
-    const authLoginUrl = `${window.location.origin}/api/auth/google/login${qs}`;
+    let authLoginUrl: string;
+    if (isStaticHostedOrigin()) {
+      authLoginUrl = buildStaticBrowserOAuthUrl(options);
+    } else {
+      const params = new URLSearchParams();
+      if (options?.service) params.set('service', options.service);
+      if (options?.prompt) params.set('prompt', options.prompt);
+      const qs = params.toString() ? `?${params.toString()}` : '';
+      authLoginUrl = `${window.location.origin}/api/auth/google/login${qs}`;
+    }
 
     if (activeOAuthWindow && !activeOAuthWindow.closed) {
       try {

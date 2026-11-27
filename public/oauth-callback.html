@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Drive Therapy — Completing Google Sign-In</title>
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #101C31;
+      color: #E2E8F0;
+      font-family: system-ui, -apple-system, sans-serif;
+    }
+    .card {
+      max-width: 440px;
+      padding: 2rem;
+      border-radius: 16px;
+      background: #17243C;
+      border: 1px solid #33475D;
+      text-align: center;
+    }
+    h1 { color: #FFCB5D; font-size: 1.25rem; margin-top: 0; }
+    p { color: #CBD5E1; font-size: 0.95rem; }
+    button {
+      margin-top: 1rem;
+      min-height: 44px;
+      padding: 0.6rem 1.25rem;
+      border: none;
+      border-radius: 10px;
+      background: #1EB8B4;
+      color: #101C31;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 id="dt-auth-title">Completing Google Sign-In…</h1>
+    <p id="dt-auth-status">Hydrating your Drive Therapy session securely in this browser.</p>
+    <button id="dt-close-auth-btn" type="button">Close Window</button>
+  </div>
+  <script src="./oauth-callback.js"></script>
+</body>
+</html>
