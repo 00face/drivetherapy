@@ -35,15 +35,15 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build production site for GitHub Pages (/drivetherapy/)
+      - name: Build production site for GitHub Pages (https://drivetherapy.work.gd/)
         env:
-          VITE_BASE_PATH: /drivetherapy/
+          VITE_BASE_PATH: /
         run: |
           npm run build
           touch dist/.nojekyll
           mkdir -p dist/privacy dist/terms
-          sed 's|href="\./|href="../|g; s|src="\./|src="../|g' dist/privacy.html > dist/privacy/index.html
-          sed 's|href="\./|href="../|g; s|src="\./|src="../|g' dist/terms.html > dist/terms/index.html
+          cp dist/privacy.html dist/privacy/index.html
+          cp dist/terms.html dist/terms/index.html
 
       - name: Configure GitHub Pages
         uses: actions/configure-pages@v5
