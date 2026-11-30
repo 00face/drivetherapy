@@ -63,7 +63,7 @@
   "ribbon.title": "Быстрый доступ",
   "ribbon.showAll": "Показать все ({{count}})",
   "ribbon.itemCount": "{{count}} файлов",
-  "ribbon.allTypes": "Все типы",
+  "ribbon.allTypes": "Все",
   "filter.all": "All Types",
   "filter.images": "Изображения",
   "filter.raw": "RAW",

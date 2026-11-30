@@ -63,7 +63,7 @@
   "ribbon.title": "Akses Cepat",
   "ribbon.showAll": "Show All ({{count}})",
   "ribbon.itemCount": "{{count}} items",
-  "ribbon.allTypes": "Semua Jenis",
+  "ribbon.allTypes": "Semua",
   "filter.all": "All Types",
   "filter.images": "Gambar",
   "filter.raw": "RAW",

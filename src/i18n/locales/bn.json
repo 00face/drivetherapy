@@ -63,7 +63,7 @@
   "ribbon.title": "দ্রুত অ্যাক্সেস",
   "ribbon.showAll": "Show All ({{count}})",
   "ribbon.itemCount": "{{count}} items",
-  "ribbon.allTypes": "সব ধরন",
+  "ribbon.allTypes": "সব",
   "filter.all": "All Types",
   "filter.images": "ছবি",
   "filter.raw": "RAW",

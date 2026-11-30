@@ -63,7 +63,7 @@
   "ribbon.title": "快速访问",
   "ribbon.showAll": "显示全部 ({{count}})",
   "ribbon.itemCount": "{{count}} 个项目",
-  "ribbon.allTypes": "全部类型",
+  "ribbon.allTypes": "全部",
   "filter.all": "全部类型",
   "filter.images": "图片",
   "filter.raw": "RAW",

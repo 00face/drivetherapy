@@ -148,8 +148,8 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
         role="navigation"
         aria-label="Quick Access Media Filters"
       >
-        {/* Responsive Zero-Scroll Filter Strip (adapts labels cleanly to viewport width) */}
-        <div className="flex items-center flex-wrap sm:flex-nowrap gap-1 flex-1 min-w-0">
+        {/* Responsive Zero-Overlap Filter Strip */}
+        <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {/* Quick 300 Scan & Deep Scan Controls */}
           {(onQuickScan || onDeepScan) && (
             <div
@@ -219,7 +219,7 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
                 onClick={() => onSelectCategory(isActive ? 'all' : cat.id)}
                 title={`${cat.label} (${categoryCounts[cat.id] || 0})`}
                 aria-label={`${cat.label} (${categoryCounts[cat.id] || 0})`}
-                className={`min-h-[32px] px-2 py-1 rounded-lg flex items-center gap-1 border transition-colors shrink-0 ${
+                className={`min-h-[32px] px-1.5 py-1 rounded-lg flex items-center gap-1 border transition-colors shrink-0 ${
                   isActive
                     ? 'bg-[#1074B1] text-white border-[#1074B1] font-bold shadow-2xs'
                     : 'border-transparent hover:bg-black/10 dark:hover:bg-white/10 font-semibold'
@@ -244,7 +244,7 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
             onClick={() => onSelectCategory('all')}
             title={`${t('ribbon.allTypes')} (${categoryCounts.all || 0})`}
             aria-label={`${t('ribbon.allTypes')} (${categoryCounts.all || 0})`}
-            className={`min-h-[32px] px-2 py-1 rounded-lg flex items-center gap-1 border transition-colors shrink-0 ml-auto ${
+            className={`min-h-[32px] px-1.5 py-1 rounded-lg flex items-center gap-1 border transition-colors shrink-0 ml-auto ${
               selectedCategory === 'all'
                 ? 'bg-[#1074B1]/15 text-[#0c5a8a] dark:text-sky-300 border-[#1074B1]/45 font-bold'
                 : 'border-transparent hover:bg-black/10 dark:hover:bg-white/10 font-semibold opacity-85'

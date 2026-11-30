@@ -63,7 +63,7 @@
   "ribbon.title": "Accès Rapide",
   "ribbon.showAll": "Tout Afficher ({{count}})",
   "ribbon.itemCount": "{{count}} éléments",
-  "ribbon.allTypes": "Tous les Types",
+  "ribbon.allTypes": "Tout",
   "filter.all": "All Types",
   "filter.images": "Images",
   "filter.raw": "RAW",
