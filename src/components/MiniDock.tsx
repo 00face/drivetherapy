@@ -91,7 +91,6 @@ export const MiniDock: React.FC<MiniDockProps> = ({
       label: 'Browse',
       items: [
         { mode: 'files', labelKey: 'nav.files', icon: <FolderKanban className="w-5 h-5 shrink-0" /> },
-        { mode: 'drive-browser', labelKey: 'nav.driveBrowser', icon: <Cloud className="w-5 h-5 shrink-0" /> },
         { mode: 'google-photos', labelKey: 'nav.googlePhotos', fallbackLabel: 'Google Photos', icon: <Camera className="w-5 h-5 shrink-0" /> },
         { mode: 'local-files', labelKey: 'nav.localFiles', icon: <Monitor className="w-5 h-5 shrink-0" /> },
       ],

@@ -25,6 +25,7 @@ import {
   Terminal,
   Database,
   Sparkles,
+  FolderPlus,
 } from 'lucide-react';
 import { MediaCategory } from '../types';
 import { useTranslation } from '../i18n';
@@ -43,6 +44,7 @@ interface QuickAccessRibbonProps {
   variant?: 'cards' | 'secondary-header';
   onQuickScan?: () => void;
   onDeepScan?: () => void;
+  onMountLocalDrive?: () => void;
   isScanning?: boolean;
   scanType?: 'quick' | 'deep' | 'folder' | 'delta' | null;
   cloudConnected?: boolean;
@@ -66,6 +68,7 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
   variant = 'secondary-header',
   onQuickScan,
   onDeepScan,
+  onMountLocalDrive,
   isScanning = false,
   scanType = null,
   cloudConnected = false,
@@ -150,13 +153,25 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
       >
         {/* Responsive Zero-Overlap Filter Strip */}
         <div className="flex items-center gap-1 flex-1 min-w-0 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          {/* Quick 300 Scan & Deep Scan Controls */}
-          {(onQuickScan || onDeepScan) && (
+          {/* Leftmost: Mount Local Drive + (when Google connected) Quick 300 & Deep Scan */}
+          {(onMountLocalDrive || (cloudConnected && (onQuickScan || onDeepScan))) && (
             <div
               className="flex items-center gap-1 shrink-0 mr-1 pr-1.5 border-r"
               style={{ borderColor: 'var(--theme-border, rgba(148, 163, 184, 0.35))' }}
             >
-              {onQuickScan && (
+              {onMountLocalDrive && (
+                <button
+                  type="button"
+                  onClick={onMountLocalDrive}
+                  className="min-h-[32px] px-2 py-1 rounded-lg flex items-center gap-1 border font-bold transition-colors shrink-0 border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25"
+                  title="Mount Local Folder (0MB Uploaded)"
+                  aria-label="Mount Local Drive"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 shrink-0" />
+                  <span className="hidden lg:inline">Mount Local</span>
+                </button>
+              )}
+              {cloudConnected && onQuickScan && (
                 <button
                   type="button"
                   onClick={onQuickScan}
@@ -167,14 +182,14 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
                       ? 'bg-[#52B197] text-white border-[#52B197]'
                       : 'border-[#52B197]/45 bg-[#52B197]/15 text-[#1f6b56] dark:text-[#8ee1cc] hover:bg-[#52B197]/25'
                   } disabled:opacity-60`}
-                  title={cloudConnected ? 'Quick Scan: Index latest 300 Drive items' : 'Quick 300 Scan (Connect Drive first)'}
+                  title="Quick Scan: Index latest 300 Drive items"
                   aria-label="Quick 300 Scan"
                 >
                   <Zap className={`w-3.5 h-3.5 shrink-0 ${isScanning && scanType === 'quick' ? 'animate-pulse' : ''}`} />
                   <span className="hidden lg:inline">Quick 300</span>
                 </button>
               )}
-              {onDeepScan && (
+              {cloudConnected && onDeepScan && (
                 <button
                   type="button"
                   onClick={onDeepScan}
@@ -185,7 +200,7 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
                       ? 'bg-[#1074B1] text-white border-[#1074B1]'
                       : 'border-[#1074B1]/45 bg-[#1074B1]/15 text-[#0c5a8a] dark:text-[#7cc4f0] hover:bg-[#1074B1]/25'
                   } disabled:opacity-60`}
-                  title={cloudConnected ? 'Deep Scan: Index entire Google Drive without item limits' : 'Deep Scan (Connect Drive first)'}
+                  title="Deep Scan: Index entire Google Drive without item limits"
                   aria-label="Deep Scan"
                 >
                   <RefreshCw className={`w-3.5 h-3.5 shrink-0 ${isScanning && scanType === 'deep' ? 'animate-spin' : ''}`} />

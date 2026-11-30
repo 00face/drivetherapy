@@ -202,8 +202,8 @@ export const StorageSidebar: React.FC<StorageSidebarProps> = ({
                   type="button"
                   onClick={onToggleCollapse}
                   className="p-1 rounded-lg hover:bg-black/5 dark:hover:bg-white/10 text-slate-500"
-                  title="Collapse Sidebar (B)"
-                  aria-label="Collapse Sidebar"
+                  title="Collapse Storage Navbar (B)"
+                  aria-label="Collapse Storage Navbar"
                 >
                   <PanelLeftClose className="w-3.5 h-3.5" />
                 </button>

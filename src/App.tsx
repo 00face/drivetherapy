@@ -205,7 +205,7 @@ import { themeManager } from './services/themeEngine';
 import { useTranslation } from './i18n';
 import { taskLogger } from './services/taskLogger';
 import { notificationEngine } from './services/notificationEngine';
-import { Sparkles, X, AlertCircle, CheckCircle2, HardDrive, RotateCcw } from 'lucide-react';
+import { Sparkles, X, AlertCircle, CheckCircle2, HardDrive, RotateCcw, PanelLeftOpen, PanelLeftClose, FolderKanban, Cloud } from 'lucide-react';
 
 export default function App() {
   const { t } = useTranslation();
@@ -3140,6 +3140,7 @@ export default function App() {
         variant="secondary-header"
         onQuickScan={handleQuickScan}
         onDeepScan={handleDeepScan}
+        onMountLocalDrive={handleImportLocalFolder}
         isScanning={isScanning}
         scanType={scanType}
         cloudConnected={Boolean(user)}
@@ -3279,12 +3280,75 @@ export default function App() {
           onToggleCollapse={() => setIsSidebarCollapsed((v) => !v)}
         />
 
-        {/* 3. Main Central Viewport Canvas */}
+        {/* 3. Storage Navbar Edge Pull-Tab Handle */}
+        <div className="relative flex items-center shrink-0 z-20">
+          <button
+            type="button"
+            onClick={() => setIsSidebarCollapsed((v) => !v)}
+            aria-label={isSidebarCollapsed ? 'Open Storage Navbar (B)' : 'Collapse Storage Navbar (B)'}
+            title={isSidebarCollapsed ? 'Open Storage Navbar (B)' : 'Collapse Storage Navbar (B)'}
+            className="h-16 w-5 -mr-2.5 rounded-r-xl border border-l-0 shadow-md flex flex-col items-center justify-center gap-0.5 transition-all hover:w-6 focus-visible:outline-2 focus-visible:outline-[#1074B1]"
+            style={{
+              backgroundColor: 'var(--theme-surface)',
+              borderColor: 'var(--theme-border)',
+              color: 'var(--theme-text)',
+            }}
+          >
+            {isSidebarCollapsed ? (
+              <PanelLeftOpen className="w-3.5 h-3.5 text-[#1074B1]" />
+            ) : (
+              <PanelLeftClose className="w-3.5 h-3.5 text-[#1074B1]" />
+            )}
+          </button>
+        </div>
+
+        {/* 4. Main Central Viewport Canvas */}
         <div
           className="flex-1 flex flex-col min-w-0 overflow-hidden transition-all duration-200 main-stage-container"
         >
           {/* Scrollable Stage Content */}
           <main id="main-content" className="flex-1 overflow-y-auto p-6 sm:p-8 space-y-6" tabIndex={-1}>
+          {/* Unified Google Drive Inner Tab Switcher (Indexed Catalog vs Live Drive Browser) */}
+          {(currentMode === 'files' || currentMode === 'drive-browser') && (
+            <div
+              className="inline-flex items-center gap-1 p-1 rounded-2xl border shadow-2xs"
+              style={{
+                backgroundColor: 'var(--theme-surface)',
+                borderColor: 'var(--theme-border)',
+              }}
+              role="tablist"
+              aria-label="Google Drive Views"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentMode === 'files'}
+                onClick={() => setCurrentMode('files')}
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                  currentMode === 'files'
+                    ? 'bg-[#1074B1] text-white shadow-xs'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10'
+                }`}
+              >
+                <FolderKanban className="w-3.5 h-3.5" />
+                <span>Indexed Catalog</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={currentMode === 'drive-browser'}
+                onClick={() => setCurrentMode('drive-browser')}
+                className={`min-h-[36px] px-3.5 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
+                  currentMode === 'drive-browser'
+                    ? 'bg-[#1074B1] text-white shadow-xs'
+                    : 'hover:bg-black/5 dark:hover:bg-white/10'
+                }`}
+              >
+                <Cloud className="w-3.5 h-3.5" />
+                <span>Drive Browser</span>
+              </button>
+            </div>
+          )}
           {/* Crash-Safe Interrupted Scan Resume Banner */}
           {interruptedCheckpoint && !isScanning && (
             <div className="mb-4 px-4 py-3 rounded-2xl border border-amber-500/40 bg-amber-500/10 flex flex-wrap items-center justify-between gap-3 text-xs">

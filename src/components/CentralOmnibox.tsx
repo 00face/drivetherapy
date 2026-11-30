@@ -132,21 +132,8 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
 
   return (
     <header className="group/header w-full min-h-[48px] py-1.5 px-3 sm:px-5 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between gap-2.5 shrink-0 z-30 select-none omnibox-header-container transition-colors duration-200">
-      {/* Left: Sidebar Toggle & Breadcrumb (Omnibox moved to Footer) */}
+      {/* Left: Brand Breadcrumb (Omnibox moved to Footer; Storage Navbar has its own edge pull-tab) */}
       <div className="flex items-center gap-2.5 flex-1 min-w-0">
-        {onToggleSidebar && (
-          <StudioTooltip label={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'} shortcut="B">
-            <button
-              type="button"
-              onClick={onToggleSidebar}
-              className="min-h-[38px] min-w-[38px] px-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#1074B1] flex items-center justify-center shrink-0 transition-all"
-              aria-label={isSidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar'}
-            >
-              <PanelLeft className="w-4 h-4 text-[#1074B1]" />
-            </button>
-          </StudioTooltip>
-        )}
-
         {/* Path Breadcrumb */}
         <div
           className="flex items-center gap-1.5 text-xs px-3 py-1 rounded-xl border truncate sidebar-opaque-card"

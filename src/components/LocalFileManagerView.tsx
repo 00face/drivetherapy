@@ -138,7 +138,7 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
   useEffect(() => {
     if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
       setIsLoading(false);
-      setError('Host OS filesystem browsing requires running Drive Therapy locally (desktop binary or npm start). On the web app, use "Connect Local Folder" in the left sidebar to mount local folders directly in your browser.');
+      setError('Host OS filesystem browsing requires running Drive Therapy locally (desktop binary or npm start). On the web app, click "Mount Local" in the quick bar above or open the left navbar to mount local folders directly in your browser.');
       return;
     }
     fetch('/api/fs/quick-access')
@@ -171,7 +171,7 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
     async (targetDir: string, pushHistory = true) => {
       if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
         setIsLoading(false);
-        setError('Host OS filesystem browsing requires running Drive Therapy locally (desktop binary or npm start). Use "Connect Local Folder" in the sidebar for browser-native folder access.');
+        setError('Host OS filesystem browsing requires running Drive Therapy locally (desktop binary or npm start). Click "Mount Local" in the quick bar above for browser-native folder access.');
         return;
       }
       setIsLoading(true);
