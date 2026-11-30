@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google Drive Connection & OAuth Wizard",
   "driveShare.title": "Share & Inspect",
   "nav.takeout": "Google Takeout",
-  "nav.cloudSync": "Cloud Sync Hub"
+  "nav.cloudSync": "Cloud Sync Hub",
+  "common.close": "Close",
+  "culling.kept": "Kept",
+  "culling.disShort": "Dis",
+  "help.title": "Help & FAQ",
+  "help.subtitle": "Feature Walkthroughs, FAQ, Policies & Use Cases curated with Pollux",
+  "help.searchPlaceholder": "Search walkthroughs, FAQ, glossary terms, or shortcuts...",
+  "help.allTopics": "All Topics",
+  "help.walkthroughs": "Walkthroughs",
+  "help.glossary": "Glossary",
+  "help.useCases": "Use Cases",
+  "help.privacyPolicy": "Privacy Policy",
+  "help.dataPolicy": "Data Policy & Access",
+  "help.securityPolicy": "Security Policy",
+  "help.termsOfService": "Terms of Service",
+  "help.policiesLabel": "Policies & Legal"
 }

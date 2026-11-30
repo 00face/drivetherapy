@@ -8,8 +8,9 @@
  */
 
 import React from 'react';
-import { Archive, Cloud, Compass, FolderOpen, Globe, ShieldCheck } from 'lucide-react';
+import { Archive, Cloud, Compass, Database, FileText, FolderOpen, Globe, Lock, ShieldCheck } from 'lucide-react';
 import { getPolluxPortraitUrl } from '../services/polluxTourAgent';
+import { useTranslation } from '../i18n';
 
 interface FirstRunQuickStartCardProps {
   isGoogleConnected: boolean;
@@ -19,6 +20,7 @@ interface FirstRunQuickStartCardProps {
   onOpenExternalClouds: () => void;
   onOpenTakeout: () => void;
   onOpenTour: () => void;
+  onOpenPolicyTab?: (tab: 'privacy' | 'data' | 'security' | 'tos') => void;
 }
 
 export const FirstRunQuickStartCard: React.FC<FirstRunQuickStartCardProps> = ({
@@ -29,7 +31,9 @@ export const FirstRunQuickStartCard: React.FC<FirstRunQuickStartCardProps> = ({
   onOpenExternalClouds,
   onOpenTakeout,
   onOpenTour,
+  onOpenPolicyTab,
 }) => {
+  const { t } = useTranslation();
   return (
     <section
       aria-label="Drive Therapy Quick Start"
@@ -42,11 +46,18 @@ export const FirstRunQuickStartCard: React.FC<FirstRunQuickStartCardProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="flex items-center gap-3.5 min-w-0">
-          <img
-            src={getPolluxPortraitUrl()}
-            alt="Pollux Studio Guide"
-            className="w-16 h-16 object-contain overflow-visible shrink-0 drop-shadow-md"
-          />
+          <div className="relative shrink-0">
+            <img
+              src={getPolluxPortraitUrl()}
+              alt="Pollux Studio Guide"
+              className="w-16 h-16 object-contain overflow-visible shrink-0 drop-shadow-md"
+            />
+            <img
+              src="/logo.svg"
+              alt="Drive Therapy"
+              className="w-6 h-6 rounded-lg shadow-sm absolute -bottom-0.5 -right-0.5 bg-[#101C31] p-0.5 border border-slate-700"
+            />
+          </div>
           <div className="min-w-0">
             <h2 className="text-base sm:text-lg font-extrabold tracking-tight">
               Welcome to Drive Therapy — Choose Your Starting Library
@@ -147,6 +158,50 @@ export const FirstRunQuickStartCard: React.FC<FirstRunQuickStartCardProps> = ({
               <span>Takeout</span>
             </button>
           </div>
+        </div>
+      </div>
+
+      {/* Policies & Legal Bar */}
+      <div
+        className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
+        style={{ borderColor: 'var(--theme-border)' }}
+      >
+        <span className="text-[10px] font-bold uppercase tracking-wider opacity-65">
+          {t('help.policiesLabel')}
+        </span>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onOpenPolicyTab?.('privacy')}
+            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+          >
+            <ShieldCheck className="w-3.5 h-3.5 text-[#52B197]" />
+            <span>{t('help.privacyPolicy')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenPolicyTab?.('data')}
+            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+          >
+            <Database className="w-3.5 h-3.5 text-[#1074B1]" />
+            <span>{t('help.dataPolicy')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenPolicyTab?.('security')}
+            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+          >
+            <Lock className="w-3.5 h-3.5 text-[#BEBF61]" />
+            <span>{t('help.securityPolicy')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onOpenPolicyTab?.('tos')}
+            className="min-h-[32px] px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+          >
+            <FileText className="w-3.5 h-3.5 text-[#A61B7A]" />
+            <span>{t('help.termsOfService')}</span>
+          </button>
         </div>
       </div>
     </section>

@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google Drive Connection & OAuth Wizard",
   "driveShare.title": "Share & Inspect",
   "nav.takeout": "Google Takeout",
-  "nav.cloudSync": "مزامنة السحابة"
+  "nav.cloudSync": "مزامنة السحابة",
+  "common.close": "إغلاق",
+  "culling.kept": "محفوظ",
+  "culling.disShort": "مستبعد",
+  "help.title": "المساعدة والأسئلة",
+  "help.subtitle": "أدلة الاستخدام والأسئلة الشائعة والسياسات مع Pollux",
+  "help.searchPlaceholder": "ابحث في الأدلة أو الأسئلة أو المصطلحات...",
+  "help.allTopics": "كل المواضيع",
+  "help.walkthroughs": "الأدلة",
+  "help.glossary": "المسرد",
+  "help.useCases": "حالات الاستخدام",
+  "help.privacyPolicy": "سياسة الخصوصية",
+  "help.dataPolicy": "سياسة البيانات والوصول",
+  "help.securityPolicy": "سياسة الأمان",
+  "help.termsOfService": "شروط الخدمة",
+  "help.policiesLabel": "السياسات والشروط"
 }

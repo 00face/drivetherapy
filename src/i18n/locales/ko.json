@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google 드라이브 연결 및 OAuth 마법사",
   "driveShare.title": "공유 및 검사",
   "nav.takeout": "Google 테이크아웃",
-  "nav.cloudSync": "클라우드 동기화"
+  "nav.cloudSync": "클라우드 동기화",
+  "common.close": "닫기",
+  "culling.kept": "보관",
+  "culling.disShort": "제외",
+  "help.title": "도움말 및 FAQ",
+  "help.subtitle": "Pollux 안내, FAQ, 정책 및 활용 사례",
+  "help.searchPlaceholder": "가이드, FAQ, 용어집 또는 단축키 검색...",
+  "help.allTopics": "전체 주제",
+  "help.walkthroughs": "가이드",
+  "help.glossary": "용어집",
+  "help.useCases": "활용 사례",
+  "help.privacyPolicy": "개인정보 처리방침",
+  "help.dataPolicy": "데이터 정책 및 액세스",
+  "help.securityPolicy": "보안 정책",
+  "help.termsOfService": "서비스 약관",
+  "help.policiesLabel": "정책 및 약관"
 }

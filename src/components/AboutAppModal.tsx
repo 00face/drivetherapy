@@ -122,9 +122,11 @@ export const AboutAppModal: React.FC<AboutAppModalProps> = ({
           style={{ borderColor: 'var(--theme-border)' }}
         >
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-tr from-[#403993] via-[#1074B1] to-[#52B197] flex items-center justify-center text-white font-extrabold text-xl shadow-lg shrink-0">
-              DT
-            </div>
+            <img
+              src="/logo.svg"
+              alt="Drive Therapy"
+              className="w-12 h-12 rounded-2xl shadow-lg shrink-0"
+            />
             <div>
               <div className="flex items-center gap-2">
                 <h2 className="text-xl font-extrabold tracking-tight">Drive Therapy</h2>

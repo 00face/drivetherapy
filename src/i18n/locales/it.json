@@ -371,5 +371,20 @@
   "oauthWizard.title": "Connessione Google Drive e Procedura OAuth",
   "driveShare.title": "Condividi e Ispeziona",
   "nav.takeout": "Google Takeout",
-  "nav.cloudSync": "Sincro Cloud"
+  "nav.cloudSync": "Sincro Cloud",
+  "common.close": "Chiudi",
+  "culling.kept": "Tenuti",
+  "culling.disShort": "Scart.",
+  "help.title": "Aiuto e FAQ",
+  "help.subtitle": "Guide, FAQ, informative e casi d’uso con Pollux",
+  "help.searchPlaceholder": "Cerca guide, FAQ, glossario o scorciatoie...",
+  "help.allTopics": "Tutti gli argomenti",
+  "help.walkthroughs": "Guide",
+  "help.glossary": "Glossario",
+  "help.useCases": "Casi d’uso",
+  "help.privacyPolicy": "Privacy Policy",
+  "help.dataPolicy": "Dati e accessi",
+  "help.securityPolicy": "Sicurezza",
+  "help.termsOfService": "Termini di servizio",
+  "help.policiesLabel": "Informative e note legali"
 }

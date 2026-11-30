@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google Drive Connection & OAuth Wizard",
   "driveShare.title": "Share & Inspect",
   "nav.takeout": "Google Архиватор",
-  "nav.cloudSync": "Облачная синхр."
+  "nav.cloudSync": "Облачная синхр.",
+  "common.close": "Закрыть",
+  "culling.kept": "Сохр.",
+  "culling.disShort": "Откл.",
+  "help.title": "Справка и FAQ",
+  "help.subtitle": "Руководства, FAQ, политики и сценарии с Pollux",
+  "help.searchPlaceholder": "Поиск руководств, FAQ, глоссария или клавиш...",
+  "help.allTopics": "Все темы",
+  "help.walkthroughs": "Руководства",
+  "help.glossary": "Глоссарий",
+  "help.useCases": "Сценарии",
+  "help.privacyPolicy": "Конфиденциальность",
+  "help.dataPolicy": "Политика и доступ к данным",
+  "help.securityPolicy": "Безопасность",
+  "help.termsOfService": "Условия использования",
+  "help.policiesLabel": "Политики и право"
 }

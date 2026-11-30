@@ -153,38 +153,15 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
             color: 'var(--theme-text)',
           }}
         >
+          <img src="/logo.svg" alt="Drive Therapy" className="w-4 h-4 rounded-sm shrink-0" />
           <span className="font-semibold" style={{ color: 'var(--theme-text)' }}>Drive Therapy</span>
           <ChevronRight className="w-3.5 h-3.5 opacity-60 shrink-0" />
           <span className="truncate opacity-85">{activePath}</span>
         </div>
       </div>
 
-      {/* Right: Photo Review Status Pill, Active AI Engine Selector & Google Workspace Auth Profile */}
+      {/* Right: Tour, Help & FAQ, Diagnostics & Google Workspace Auth Profile */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-        {/* Compact Photo Review Status Pill (Moved to Header; G. Comms moved to Floating Gemstone FAB) */}
-        <button
-          type="button"
-          onClick={onOpenCulling || onOpenCopilot}
-          className="hidden md:flex min-h-[38px] items-center gap-2 px-3 py-1 rounded-xl border sidebar-opaque-card hover:border-[#A61B7A]/60 text-xs font-semibold transition-all shrink-0"
-          style={{
-            backgroundColor: 'var(--theme-surface)',
-            borderColor: 'var(--theme-border)',
-            color: 'var(--theme-text)',
-          }}
-          title="Open Photo Review & Culling Studio"
-          aria-label="Photo Review Status"
-        >
-          <Sparkles className="w-3.5 h-3.5 text-[#A61B7A] shrink-0" />
-          <span className="font-bold">Photo Review</span>
-          <span className="text-[11px] opacity-75 font-mono tabular-nums">
-            {pickedCount} Kept · {rejectedCount} Dis ·{' '}
-            {totalAssetsCount > 0
-              ? Math.round(((pickedCount + rejectedCount) / totalAssetsCount) * 100)
-              : 0}
-            %
-          </span>
-        </button>
-
         {/* Fun Tour Mode Launcher */}
         {onOpenTour && (
           <StudioTooltip label="Launch Interactive Studio Tour">
@@ -200,17 +177,17 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
           </StudioTooltip>
         )}
 
-        {/* (?) Drive Therapy Codex (Walkthroughs, FAQ, Glossary & Use Cases) */}
+        {/* (?) Help & FAQ (Walkthroughs, FAQ, Policies & Use Cases) */}
         {onOpenCodex && (
-          <StudioTooltip label="Drive Therapy Codex: Walkthroughs, FAQ, Glossary & Use Cases">
+          <StudioTooltip label={`${t('help.title')}: Walkthroughs, FAQ, Privacy, Data, Security & TOS`}>
             <button
               type="button"
               onClick={() => onOpenCodex()}
               className="min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#1074B1] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all shrink-0"
-              aria-label="Open Drive Therapy Codex"
+              aria-label={t('help.title')}
             >
               <HelpCircle className="w-4 h-4 text-[#1074B1] shrink-0" />
-              <span className="hidden xl:inline">Codex</span>
+              <span className="hidden xl:inline">{t('help.title')}</span>
             </button>
           </StudioTooltip>
         )}

@@ -108,7 +108,7 @@ export const WorkspaceMenuBar: React.FC<WorkspaceMenuBarProps> = (props) => {
     help: {
       label: 'Help',
       items: [
-        { label: 'Drive Therapy Codex (?)', action: props.onOpenCodex },
+        { label: 'Help & FAQ (?)', action: props.onOpenCodex },
         { label: 'Keyboard & Vim Shortcuts', shortcut: '?', action: props.onOpenShortcuts },
       ],
     },
@@ -125,8 +125,8 @@ export const WorkspaceMenuBar: React.FC<WorkspaceMenuBarProps> = (props) => {
       aria-label="Workspace Menu Bar"
     >
       <div className="flex items-center gap-0.5 overflow-x-auto">
-        <span className="hidden sm:inline-flex items-center gap-1 pr-2 mr-1 font-bold opacity-70 border-r border-slate-300/60 dark:border-slate-700/60">
-          <Menu className="w-3 h-3" />
+        <span className="hidden sm:inline-flex items-center gap-1.5 pr-2 mr-1 font-bold opacity-85 border-r border-slate-300/60 dark:border-slate-700/60">
+          <img src="/logo.svg" alt="Drive Therapy" className="w-3.5 h-3.5 rounded-sm shrink-0" />
           <span>Drive Therapy</span>
         </span>
         {(Object.keys(menus) as MenuKey[]).map((key) => {

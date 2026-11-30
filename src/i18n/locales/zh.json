@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google 云端硬盘连接与 OAuth 向导",
   "driveShare.title": "分享与检查",
   "nav.takeout": "Google 导出",
-  "nav.cloudSync": "多云同步"
+  "nav.cloudSync": "多云同步",
+  "common.close": "关闭",
+  "culling.kept": "保留",
+  "culling.disShort": "剔除",
+  "help.title": "帮助与常见问题",
+  "help.subtitle": "Pollux 功能指南、常见问题、政策与使用场景",
+  "help.searchPlaceholder": "搜索指南、FAQ、术语表或快捷键...",
+  "help.allTopics": "全部主题",
+  "help.walkthroughs": "操作指南",
+  "help.glossary": "术语表",
+  "help.useCases": "使用场景",
+  "help.privacyPolicy": "隐私政策",
+  "help.dataPolicy": "数据政策与访问权限",
+  "help.securityPolicy": "安全政策",
+  "help.termsOfService": "服务条款",
+  "help.policiesLabel": "政策与法律条款"
 }

@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google ドライブ接続・OAuth ウィザード",
   "driveShare.title": "共有と詳細",
   "nav.takeout": "Google テイクアウト",
-  "nav.cloudSync": "クラウド同期"
+  "nav.cloudSync": "クラウド同期",
+  "common.close": "閉じる",
+  "culling.kept": "採用",
+  "culling.disShort": "除外",
+  "help.title": "ヘルプ & FAQ",
+  "help.subtitle": "Polluxによるガイド・FAQ・ポリシー・活用例",
+  "help.searchPlaceholder": "ガイド、FAQ、用語集、ショートカットを検索...",
+  "help.allTopics": "すべて",
+  "help.walkthroughs": "ガイド",
+  "help.glossary": "用語集",
+  "help.useCases": "活用例",
+  "help.privacyPolicy": "プライバシーポリシー",
+  "help.dataPolicy": "データポリシーとアクセス",
+  "help.securityPolicy": "セキュリティポリシー",
+  "help.termsOfService": "利用規約",
+  "help.policiesLabel": "ポリシー・規約"
 }

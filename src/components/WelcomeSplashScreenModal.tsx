@@ -23,6 +23,9 @@ import {
   CheckSquare,
   Square,
   ArrowRight,
+  Database,
+  Lock,
+  FileText,
 } from 'lucide-react';
 
 interface WelcomeSplashScreenModalProps {
@@ -36,6 +39,7 @@ interface WelcomeSplashScreenModalProps {
   onOpenDiagnostics?: () => void;
   onLaunchStandaloneAuth?: (auto?: boolean) => void;
   onOpenOAuthWizard?: () => void;
+  onOpenPolicyTab?: (tab: 'privacy' | 'data' | 'security' | 'tos') => void;
 }
 
 const STORAGE_KEY = 'dt_disable_welcome_splash_v1';
@@ -51,6 +55,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
   onOpenDiagnostics,
   onLaunchStandaloneAuth,
   onOpenOAuthWizard,
+  onOpenPolicyTab,
 }) => {
   const { t } = useTranslation();
 
@@ -114,12 +119,17 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
 
         {/* Header / Dismiss */}
         <div className="p-5 border-b flex items-start justify-between gap-4 shrink-0 relative z-10" style={{ borderColor: 'var(--theme-border)' }}>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            <img
+              src="/logo.svg"
+              alt="Drive Therapy"
+              className="w-8 h-8 rounded-xl shadow-xs shrink-0"
+            />
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-[#1074B1]/10 dark:bg-[#1074B1]/25 text-[#1074B1] dark:text-[#67b7e6] text-[10px] font-bold uppercase tracking-wider">
               <Sparkles className="w-3 h-3 text-[#BEBF61]" />
               <span>{t('onboarding.badge')}</span>
             </div>
-            <span className="text-xs text-slate-400 font-medium">Quick Start</span>
+            <span className="text-xs text-slate-400 font-medium hidden sm:inline">Quick Start</span>
           </div>
 
           <button
@@ -322,6 +332,72 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                     <KeyRound className="w-3 h-3" />
                     <span>Diagnostics</span>
                   </button>
+                )}
+              </div>
+            </div>
+
+            {/* Policies & Legal Bar */}
+            <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {t('help.policiesLabel')}
+              </span>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {onOpenPolicyTab ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDismiss();
+                        onOpenPolicyTab('privacy');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                    >
+                      <ShieldCheck className="w-3 h-3 text-[#52B197]" />
+                      <span>{t('help.privacyPolicy')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDismiss();
+                        onOpenPolicyTab('data');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                    >
+                      <Database className="w-3 h-3 text-[#1074B1]" />
+                      <span>{t('help.dataPolicy')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDismiss();
+                        onOpenPolicyTab('security');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                    >
+                      <Lock className="w-3 h-3 text-[#BEBF61]" />
+                      <span>{t('help.securityPolicy')}</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        handleDismiss();
+                        onOpenPolicyTab('tos');
+                      }}
+                      className="px-2.5 py-1 rounded-lg bg-black/5 dark:bg-white/5 hover:bg-black/10 dark:hover:bg-white/10 text-[11px] font-semibold inline-flex items-center gap-1 transition-colors"
+                    >
+                      <FileText className="w-3 h-3 text-[#A61B7A]" />
+                      <span>{t('help.termsOfService')}</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <a href="./privacy.html" target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-[#1074B1] hover:underline">
+                      {t('help.privacyPolicy')}
+                    </a>
+                    <a href="./terms.html" target="_blank" rel="noopener noreferrer" className="text-[11px] font-semibold text-[#1074B1] hover:underline">
+                      {t('help.termsOfService')}
+                    </a>
+                  </>
                 )}
               </div>
             </div>

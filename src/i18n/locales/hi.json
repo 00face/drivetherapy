@@ -371,5 +371,20 @@
   "oauthWizard.title": "Google Drive Connection & OAuth Wizard",
   "driveShare.title": "Share & Inspect",
   "nav.takeout": "Google टेकआउट",
-  "nav.cloudSync": "क्लाउड सिंक"
+  "nav.cloudSync": "क्लाउड सिंक",
+  "common.close": "बंद करें",
+  "culling.kept": "रखे",
+  "culling.disShort": "हटाए",
+  "help.title": "सहायता और FAQ",
+  "help.subtitle": "Pollux के साथ वॉकथ्रू, FAQ, नीतियां और उपयोग के उदाहरण",
+  "help.searchPlaceholder": "गाइड, FAQ, शब्दावली या शॉर्टकट खोजें...",
+  "help.allTopics": "सभी विषय",
+  "help.walkthroughs": "वॉकथ्रू",
+  "help.glossary": "शब्दावली",
+  "help.useCases": "उपयोग के उदाहरण",
+  "help.privacyPolicy": "गोपनीयता नीति",
+  "help.dataPolicy": "डेटा नीति और पहुंच",
+  "help.securityPolicy": "सुरक्षा नीति",
+  "help.termsOfService": "सेवा की शर्तें",
+  "help.policiesLabel": "नीतियां और कानूनी"
 }

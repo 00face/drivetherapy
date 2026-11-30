@@ -110,7 +110,7 @@ import { StorageSidebar } from './components/StorageSidebar';
 import { CentralOmnibox } from './components/CentralOmnibox';
 import { StorageMetricCards } from './components/StorageMetricCards';
 import { QuickAccessRibbon } from './components/QuickAccessRibbon';
-import { CodexModal } from './components/CodexModal';
+import { CodexModal, HelpTabId } from './components/CodexModal';
 import { CodexTopicId } from './services/codexContent';
 import { LabsThemeBackground } from './components/LabsThemeBackground';
 import { GeminiDesignBackground } from './components/GeminiDesignBackground';
@@ -457,6 +457,7 @@ export default function App() {
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(true);
   const [isCodexOpen, setIsCodexOpen] = useState(false);
   const [codexTopicId, setCodexTopicId] = useState<CodexTopicId | null>(null);
+  const [codexTab, setCodexTab] = useState<HelpTabId | null>(null);
   const [isGoogleStudioOpen, setIsGoogleStudioOpen] = useState(false);
   const [isGoogleFavoritesOpen, setIsGoogleFavoritesOpen] = useState(false);
   const [isFullDiagnosticOpen, setIsFullDiagnosticOpen] = useState(false);
@@ -3154,9 +3155,14 @@ export default function App() {
           setDisplayTierOverride(tier);
         }}
         onOpenCodex={(topicId) => {
+          setCodexTab(null);
           setCodexTopicId(topicId || null);
           setIsCodexOpen(true);
         }}
+        pickedCount={pickedCount}
+        rejectedCount={rejectedCount}
+        totalAssetsCount={assets.length}
+        onOpenCulling={() => setCurrentMode('culling')}
       />
 
       {/* Real-time Iframe-Safe Auth Notification Bar */}
@@ -3450,6 +3456,11 @@ export default function App() {
               onOpenExternalClouds={() => setCurrentMode('external-clouds')}
               onOpenTakeout={() => setCurrentMode('takeout')}
               onOpenTour={() => setIsTourOpen(true)}
+              onOpenPolicyTab={(tab) => {
+                setCodexTopicId(null);
+                setCodexTab(tab);
+                setIsCodexOpen(true);
+              }}
             />
           )}
 
@@ -4163,11 +4174,15 @@ export default function App() {
         }}
       />
 
-      {/* Drive Therapy Codex Modal (Walkthroughs, FAQ, Glossary & Use Cases) */}
+      {/* Help & FAQ Modal (Walkthroughs, FAQ, Glossary, Use Cases & Policies) */}
       <CodexModal
         isOpen={isCodexOpen}
-        onClose={() => setIsCodexOpen(false)}
+        onClose={() => {
+          setIsCodexOpen(false);
+          setCodexTab(null);
+        }}
         initialTopicId={codexTopicId}
+        initialTab={codexTab}
       />
 
       {/* Google Studio Workbench */}
@@ -4276,6 +4291,11 @@ export default function App() {
         onOpenDiagnostics={() => setIsAuthModalOpen(true)}
         onLaunchStandaloneAuth={handleLaunchStandaloneAuth}
         onOpenOAuthWizard={() => setIsOAuthWizardOpen(true)}
+        onOpenPolicyTab={(tab) => {
+          setCodexTopicId(null);
+          setCodexTab(tab);
+          setIsCodexOpen(true);
+        }}
       />
 
       {/* 18. About Drive Therapy & Developer Walkthrough Modal */}

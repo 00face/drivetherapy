@@ -24,6 +24,7 @@ import {
   Monitor,
   Terminal,
   Database,
+  Sparkles,
 } from 'lucide-react';
 import { MediaCategory } from '../types';
 import { useTranslation } from '../i18n';
@@ -52,6 +53,10 @@ interface QuickAccessRibbonProps {
   displayTier?: DisplayTier | 'auto';
   onChangeDisplayTier?: (tier: DisplayTier | 'auto') => void;
   onOpenCodex?: (topicId?: CodexTopicId) => void;
+  pickedCount?: number;
+  rejectedCount?: number;
+  totalAssetsCount?: number;
+  onOpenCulling?: () => void;
 }
 
 export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
@@ -71,6 +76,10 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
   displayTier = 'auto',
   onChangeDisplayTier,
   onOpenCodex,
+  pickedCount = 0,
+  rejectedCount = 0,
+  totalAssetsCount = 0,
+  onOpenCulling,
 }) => {
   const { t } = useTranslation();
   const [isToolsMenuOpen, setIsToolsMenuOpen] = useState(false);
@@ -246,8 +255,30 @@ export const QuickAccessRibbon: React.FC<QuickAccessRibbonProps> = ({
           </button>
         </div>
 
-        {/* Right Controls: Studio Tools Dropdown & Help Badge (outside overflow-x-auto so dropdown never clips) */}
+        {/* Right Controls: Photo Review Status Column, Studio Tools Dropdown & Help Badge */}
         <div className="flex items-center gap-1.5 shrink-0">
+        {onOpenCulling && (
+          <button
+            type="button"
+            onClick={onOpenCulling}
+            className="hidden sm:flex min-h-[34px] items-center gap-2 px-2.5 py-0.5 rounded-lg border hover:border-[#A61B7A]/60 text-xs font-semibold transition-all shrink-0 shadow-2xs"
+            style={{
+              backgroundColor: 'var(--theme-surface)',
+              borderColor: 'var(--theme-border)',
+              color: 'var(--theme-text)',
+            }}
+            title={t('dashboard.cullingProgress')}
+            aria-label={t('dashboard.photoReview')}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-[#A61B7A] shrink-0" />
+            <span className="font-bold hidden lg:inline">{t('dashboard.photoReview')}</span>
+            <span className="flex flex-col leading-[1.05] text-[9px] font-mono tabular-nums text-right opacity-85">
+              <span>{pickedCount} {t('culling.kept')}</span>
+              <span>{rejectedCount} {t('culling.disShort')}</span>
+              <span>{totalAssetsCount > 0 ? Math.round(((pickedCount + rejectedCount) / totalAssetsCount) * 100) : 0}%</span>
+            </span>
+          </button>
+        )}
         {(onOpenTour || onChangeDisplayTier || onOpenLogs || onOpenFormatDb) && (
           <div className="relative shrink-0">
             <button
