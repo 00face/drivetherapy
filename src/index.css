@@ -794,7 +794,9 @@ body:not(.theme-has-wallpaper) .main-stage-container {
   font-size: 11px;
   font-weight: 500;
   line-height: 1.25;
-  white-space: nowrap;
+  white-space: normal;
+  max-width: min(300px, calc(100vw - 16px));
+  text-align: center;
   border-radius: 8px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
@@ -1351,4 +1353,57 @@ textarea,
 [role="tab"],
 [role="menuitem"] {
   transition-timing-function: var(--motion-ease-standard);
+}
+
+/* ============================================================================
+   Ultra-Compact (< 400px width or height) & TV Ten-Foot Responsive Refinement
+   ============================================================================ */
+@media (max-width: 400px) {
+  .omnibox-header-container {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    gap: 0.35rem !important;
+  }
+  .secondary-header-container {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+  }
+  .unified-footer-container {
+    padding-left: 0.5rem !important;
+    padding-right: 0.5rem !important;
+    gap: 0.35rem !important;
+  }
+  [role="dialog"] > div {
+    max-width: calc(100vw - 0.75rem) !important;
+    border-radius: 1rem !important;
+  }
+}
+
+@media (max-height: 400px) {
+  .omnibox-header-container {
+    min-height: 36px !important;
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+  .secondary-header-container {
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+  .unified-footer-container {
+    min-height: 38px !important;
+    padding-top: 0.15rem !important;
+    padding-bottom: 0.15rem !important;
+  }
+  [role="dialog"] > div {
+    max-height: 96vh !important;
+  }
+}
+
+[data-display-tier="tv-tenfoot"] .drive-files-grid {
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)) !important;
+  gap: 1.25rem !important;
+}
+[data-display-tier="tv-tenfoot"] [role="tooltip"] {
+  font-size: 0.95rem !important;
+  padding: 0.5rem 0.85rem !important;
 }

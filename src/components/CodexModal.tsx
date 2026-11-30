@@ -21,6 +21,7 @@ import {
   Lock,
   FileText,
   ExternalLink,
+  Home,
 } from 'lucide-react';
 import {
   CodexCategory,
@@ -37,6 +38,7 @@ interface CodexModalProps {
   onClose: () => void;
   initialTopicId?: CodexTopicId | null;
   initialTab?: HelpTabId | null;
+  onOpenWelcomeSplash?: () => void;
 }
 
 const POLICY_TABS = new Set<HelpTabId>(['privacy', 'data', 'security', 'tos']);
@@ -46,6 +48,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
   onClose,
   initialTopicId,
   initialTab,
+  onOpenWelcomeSplash,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<HelpTabId>('all');
@@ -134,14 +137,30 @@ export const CodexModal: React.FC<CodexModalProps> = ({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label={t('common.close')}
-            className="min-h-[44px] min-w-[44px] rounded-xl hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            {onOpenWelcomeSplash && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onOpenWelcomeSplash();
+                }}
+                className="min-h-[38px] px-3 rounded-xl border border-[#1074B1]/40 bg-[#1074B1]/10 hover:bg-[#1074B1]/20 text-[#1074B1] dark:text-[#67b7e6] text-xs font-bold flex items-center gap-1.5 transition-colors"
+                title="Reopen the Welcome & Quick Start Screen"
+              >
+                <Home className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Welcome Screen</span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label={t('common.close')}
+              className="min-h-[44px] min-w-[44px] rounded-xl hover:bg-black/5 dark:hover:bg-white/10 flex items-center justify-center"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
         </div>
 
         {/* Search + Category & Policy Tabs */}

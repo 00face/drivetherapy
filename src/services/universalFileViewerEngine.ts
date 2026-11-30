@@ -15,6 +15,7 @@ import type {
 } from '../types/fileFormats';
 import { classifyFile, lookupFileFormat } from './fileFormatEngine';
 import { resolveAssetUrl } from './music/musicPlayback';
+import { authorizedDriveFetch } from './googleDrive';
 
 export type PipContextMode = 'music-queue' | 'standalone-media' | 'reference-pin';
 export type EditorRouteKind =
@@ -332,6 +333,32 @@ export async function loadAssetContentSample(
   if (typeof edited === 'string') {
     const encoded = new TextEncoder().encode(edited);
     return { text: edited, bytes: encoded, isSynthesizedFallback: false };
+  }
+
+  // Google Workspace Documents (Docs, Sheets, Slides) require /export?mimeType=... instead of ?alt=media
+  const mime = (asset.mimeType || '').toLowerCase();
+  if (mime.startsWith('application/vnd.google-apps.') && asset.id.startsWith('drive_') && typeof fetch === 'function') {
+    const fileId = asset.id.replace(/^drive_/, '');
+    const exportMime =
+      mime === 'application/vnd.google-apps.spreadsheet'
+        ? 'text/csv'
+        : mime === 'application/vnd.google-apps.script'
+          ? 'application/vnd.google-apps.script+json'
+          : 'text/plain';
+    try {
+      const res = await authorizedDriveFetch(
+        `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}/export?mimeType=${encodeURIComponent(exportMime)}`
+      );
+      if (res.ok) {
+        const buffer = await res.arrayBuffer();
+        const raw = new Uint8Array(buffer);
+        const sliced = raw.length > maxBytes ? raw.subarray(0, maxBytes) : raw;
+        const decodedText = new TextDecoder('utf-8', { fatal: false }).decode(sliced);
+        return { text: decodedText, bytes: sliced, isSynthesizedFallback: false };
+      }
+    } catch {
+      // Fall through cleanly to offline synthesis
+    }
   }
 
   const streamUrl = resolveViewableAssetStreamUrl(asset);

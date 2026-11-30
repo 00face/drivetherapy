@@ -62,6 +62,8 @@ import {
   restoreDriveFile,
 } from '../services/googleDrive';
 import { DriveShareModal } from './DriveShareModal';
+import { MediaHoverScrubber } from './MediaHoverScrubber';
+import { PreviewEyeToggles } from './PreviewEyeToggles';
 import { useTranslation } from '../i18n';
 
 interface CloudDriveBrowserViewProps {
@@ -599,6 +601,8 @@ export const CloudDriveBrowserView: React.FC<CloudDriveBrowserViewProps> = ({
               </button>
             </form>
 
+            <PreviewEyeToggles />
+
             <div className="flex items-center p-1 rounded-xl bg-black/5 dark:bg-white/5 border border-slate-200/80 dark:border-slate-700">
               <button
                 onClick={() => setViewMode('grid')}
@@ -984,24 +988,9 @@ export const CloudDriveBrowserView: React.FC<CloudDriveBrowserViewProps> = ({
                       {/* Clean Thumbnail Preview Stage */}
                       <div
                         onClick={() => toggleFileSelect(file.id)}
-                        className="aspect-[4/3] bg-slate-200/70 dark:bg-slate-900 flex items-center justify-center relative overflow-hidden cursor-pointer"
+                        className="relative overflow-hidden cursor-pointer"
                       >
-                        {isVisual && file.thumbnailUrl ? (
-                          <img
-                            src={file.thumbnailUrl}
-                            alt={file.name}
-                            loading="lazy"
-                            referrerPolicy="no-referrer"
-                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                          />
-                        ) : (
-                          <div className="p-4 flex flex-col items-center gap-2 ui-card-meta">
-                            {getCategoryIcon(file.category)}
-                            <span className="text-[11px] font-mono font-bold uppercase">
-                              {file.extension || 'FILE'}
-                            </span>
-                          </div>
-                        )}
+                        <MediaHoverScrubber asset={file} />
 
                         {/* WCAG 44px Selection Checkbox */}
                         <button

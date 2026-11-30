@@ -40,6 +40,7 @@ import {
   MoreVertical,
 } from 'lucide-react';
 import { MediaHoverScrubber } from './MediaHoverScrubber';
+import { PreviewEyeToggles } from './PreviewEyeToggles';
 import {
   MediaAsset,
   MediaCategory,
@@ -541,6 +542,8 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
               className="w-32 sm:w-44 pl-8 pr-2 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-[#1074B1] text-slate-800 dark:text-slate-200 focus:outline-none"
             />
           </div>
+
+          <PreviewEyeToggles />
 
           {/* Grid / List Mode */}
           <div className="flex items-center p-0.5 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200/80 dark:border-slate-700">

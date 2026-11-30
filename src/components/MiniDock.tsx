@@ -132,33 +132,23 @@ export const MiniDock: React.FC<MiniDockProps> = ({
       }}
       aria-label={t('aria.navigation')}
     >
-      {/* Top Header / App Brand */}
+      {/* Top Header: Expand/Collapse Toggle (DT badge removed; Welcome accessible via Header Home & Help & FAQ) */}
       <div className="shrink-0 flex flex-col gap-2 pb-2 border-b" style={{ borderColor: 'var(--theme-border)' }}>
         <div
           className={`flex items-center ${
-            isExpanded ? 'justify-between px-1 gap-2' : 'flex-col justify-center gap-2'
+            isExpanded ? 'justify-between px-1 gap-2' : 'justify-center'
           }`}
         >
-          <div className={`flex items-center ${isExpanded ? 'gap-2.5 min-w-0' : 'justify-center'}`}>
-            <button
-              onClick={onOpenAbout || (() => onSelectMode('files'))}
-              className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#403993] via-[#1074B1] to-[#52B197] flex items-center justify-center text-white font-extrabold text-sm shadow-md hover:opacity-95 transition-opacity focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1074B1] shrink-0"
-              title="About Drive Therapy & Walkthrough"
-              aria-label="About Drive Therapy & Walkthrough"
+          {isExpanded && (
+            <span
+              className="font-bold text-xs tracking-tight truncate cursor-pointer hover:opacity-80 transition-opacity"
+              style={{ color: 'var(--theme-text)' }}
+              onClick={onOpenAbout}
+              title="About Drive Therapy"
             >
-              DT
-            </button>
-            {isExpanded && (
-              <span
-                className="font-bold text-sm tracking-tight truncate cursor-pointer hover:opacity-80 transition-opacity"
-                style={{ color: 'var(--theme-text)' }}
-                onClick={onOpenAbout}
-                title="About Drive Therapy"
-              >
-                {t('app.title')}
-              </span>
-            )}
-          </div>
+              {t('app.title')}
+            </span>
+          )}
 
           <button
             onClick={toggleExpanded}

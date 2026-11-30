@@ -24,6 +24,7 @@ import {
   HelpCircle,
   LayoutGrid,
   AlertOctagon,
+  Home,
 } from 'lucide-react';
 import { CodexHelpBadge } from './CodexHelpBadge';
 import { CodexTopicId } from '../services/codexContent';
@@ -82,6 +83,7 @@ interface CentralOmniboxProps {
   onOpenCodex?: (topicId?: CodexTopicId) => void;
   onOpenFavorites?: () => void;
   onOpenFullDiagnostic?: () => void;
+  onOpenWelcomeSplash?: () => void;
 }
 
 export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
@@ -124,6 +126,7 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
   onOpenCodex,
   onOpenFavorites,
   onOpenFullDiagnostic,
+  onOpenWelcomeSplash,
 }) => {
   const { t } = useTranslation();
 
@@ -160,8 +163,23 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
         </div>
       </div>
 
-      {/* Right: Tour, Help & FAQ, Diagnostics & Google Workspace Auth Profile */}
+      {/* Right: Home, Tour, Help & FAQ, Diagnostics & Google Workspace Auth Profile */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+        {/* Home / Welcome Screen Launcher */}
+        {onOpenWelcomeSplash && (
+          <StudioTooltip label="Welcome / Home Screen">
+            <button
+              type="button"
+              onClick={onOpenWelcomeSplash}
+              className="min-h-[40px] min-w-[40px] px-2.5 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:border-[#1074B1] text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-1.5 shadow-xs transition-all shrink-0"
+              aria-label="Open Welcome Screen"
+            >
+              <Home className="w-4 h-4 text-[#1074B1] shrink-0" />
+              <span className="hidden xl:inline">Home</span>
+            </button>
+          </StudioTooltip>
+        )}
+
         {/* Fun Tour Mode Launcher */}
         {onOpenTour && (
           <StudioTooltip label="Launch Interactive Studio Tour">

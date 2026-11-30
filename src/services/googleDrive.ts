@@ -677,10 +677,14 @@ export function mapDriveFileToAsset(file: any, folderMap?: Map<string, FolderNod
   const extension = (file.name.includes('.') ? file.name.split('.').pop() || '' : classification.format.extension).toUpperCase();
   const category: MediaAsset['category'] = classification.category;
 
-  // Safe fallback thumbnail
-  const thumb = file.thumbnailLink || (category === 'video'
-    ? 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=600&q=80'
-    : 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80');
+  // Safe fallback thumbnail: only visual media (image/raw/video) use photo fallbacks;
+  // documents, spreadsheets/CSV, code, audio, and archives render themed UTF/format cards.
+  const isVisualCategory = category === 'image' || category === 'raw' || category === 'video';
+  const thumb = file.thumbnailLink || (isVisualCategory
+    ? (category === 'video'
+        ? 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?auto=format&fit=crop&w=600&q=80'
+        : 'https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=600&q=80')
+    : '');
 
   const meta = file.imageMediaMetadata || {};
   const parentId = file.parents?.[0];

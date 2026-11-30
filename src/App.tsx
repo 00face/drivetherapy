@@ -3129,6 +3129,7 @@ export default function App() {
         }}
         onOpenFavorites={() => setIsGoogleFavoritesOpen(true)}
         onOpenFullDiagnostic={() => setIsFullDiagnosticOpen(true)}
+        onOpenWelcomeSplash={() => setIsWelcomeSplashOpen(true)}
       />
 
       {/* Minimal Secondary Header Bar: Quick Access Media Type Filters */}
@@ -4183,6 +4184,7 @@ export default function App() {
         }}
         initialTopicId={codexTopicId}
         initialTab={codexTab}
+        onOpenWelcomeSplash={() => setIsWelcomeSplashOpen(true)}
       />
 
       {/* Google Studio Workbench */}

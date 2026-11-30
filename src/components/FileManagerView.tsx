@@ -27,6 +27,7 @@ import {
 } from 'lucide-react';
 import { MediaAsset, CullingStatus } from '../types';
 import { MediaHoverScrubber } from './MediaHoverScrubber';
+import { PreviewEyeToggles } from './PreviewEyeToggles';
 
 interface FileManagerViewProps {
   assets: MediaAsset[];
@@ -163,8 +164,9 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
           )}
         </div>
 
-        {/* View Controls & Sorters */}
-        <div className="flex items-center gap-3">
+        {/* View Controls, 3-Eye Preview Toggles & Sorters */}
+        <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <PreviewEyeToggles />
           {/* Sorter */}
           <select
             value={sortBy}
@@ -311,7 +313,7 @@ export const FileManagerView: React.FC<FileManagerViewProps> = ({
 
                       <span>{formatSize(asset.sizeBytes)}</span>
                       <span aria-hidden="true">·</span>
-                      <span>{asset.exif.dimensions || 'Image'}</span>
+                      <span>{asset.exif.dimensions || asset.metadata?.formatName || asset.category.toUpperCase()}</span>
                       <span aria-hidden="true">·</span>
                       <span
                         className={asset.quality.isBlurry ? 'text-[#A61B7A] font-bold' : 'text-emerald-600 dark:text-emerald-400 font-bold'}
