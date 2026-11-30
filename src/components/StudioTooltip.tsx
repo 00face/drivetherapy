@@ -5,7 +5,7 @@
  * StudioTooltip — Accessible Custom Tooltip with Shortcut Pill & Touch Suppression
  */
 
-import React, { useId, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 
 interface StudioTooltipProps {
   label: string;
@@ -28,6 +28,16 @@ export const StudioTooltip: React.FC<StudioTooltipProps> = ({
     typeof window.matchMedia === 'function' &&
     window.matchMedia('(pointer: coarse)').matches;
 
+  // WCAG 1.4.13: Allow Escape key to dismiss hover/focus tooltips without moving pointer
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setOpen(false);
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [open]);
+
   return (
     <span
       className="relative inline-flex items-center"
@@ -43,18 +53,18 @@ export const StudioTooltip: React.FC<StudioTooltipProps> = ({
         <span
           id={tooltipId}
           role="tooltip"
-          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-[9998] whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shadow-xl border flex items-center gap-1.5 ${
+          className={`pointer-events-none absolute left-1/2 -translate-x-1/2 z-[99999] whitespace-nowrap px-2.5 py-1.5 rounded-lg text-[11px] font-semibold shadow-2xl border flex items-center gap-1.5 ${
             placement === 'top' ? 'bottom-full mb-2' : 'top-full mt-2'
           }`}
           style={{
-            backgroundColor: 'var(--theme-surface, #0f172a)',
-            borderColor: 'var(--theme-border, rgba(148,163,184,0.3))',
-            color: 'var(--theme-text, #f8fafc)',
+            backgroundColor: '#0F172A',
+            borderColor: 'rgba(255, 255, 255, 0.22)',
+            color: '#F8FAFC',
           }}
         >
           <span>{label}</span>
           {shortcut && (
-            <kbd className="px-1.5 py-0.5 rounded bg-black/15 dark:bg-white/15 font-mono text-[10px]">
+            <kbd className="px-1.5 py-0.5 rounded bg-white/15 text-[#F8FAFC] border border-white/20 font-mono text-[10px]">
               {shortcut}
             </kbd>
           )}

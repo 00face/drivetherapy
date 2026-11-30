@@ -166,7 +166,7 @@ export const FirstRunQuickStartCard: React.FC<FirstRunQuickStartCardProps> = ({
         className="pt-3 border-t flex flex-wrap items-center justify-between gap-2 text-xs"
         style={{ borderColor: 'var(--theme-border)' }}
       >
-        <span className="text-[10px] font-bold uppercase tracking-wider opacity-65">
+        <span className="text-[10px] font-bold uppercase tracking-wider opacity-85">
           {t('help.policiesLabel')}
         </span>
         <div className="flex flex-wrap items-center gap-1.5">

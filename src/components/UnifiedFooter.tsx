@@ -404,7 +404,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
       <div className="flex items-center justify-center flex-1 min-w-[200px] max-w-2xl mx-2 gap-2">
         {onSearchChange && (
           <div className="relative flex-1 min-w-[180px] flex items-center">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
+            <Search className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
             <input
               ref={searchInputRef}
               type="text"
@@ -922,7 +922,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
           className={`px-1.5 py-1 rounded-xl text-[10px] font-mono font-bold transition-all hidden md:flex items-center gap-1 shrink-0 ${
             isVimActive
               ? 'bg-[#1074B1] text-white shadow-xs'
-              : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 border border-slate-200 dark:border-slate-800'
+              : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white border border-slate-300 dark:border-slate-700'
           }`}
           title="Procedural Vim Navigation Mode (j/k/h/l, gg, G, /, y)"
           data-tooltip="Procedural Vim Navigation (j/k/h/l, gg, G, /, y)"
@@ -1143,7 +1143,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
         {/* Keyboard Shortcuts Trigger */}
         <button
           onClick={onOpenShortcuts}
-          className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors shrink-0"
+          className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/80 transition-colors shrink-0"
           title={t('footer.shortcuts')}
           data-tooltip={t('footer.shortcuts')}
           data-tooltip-align="right"

@@ -45,11 +45,11 @@ export const CodexHelpBadge: React.FC<CodexHelpBadgeProps> = ({
             setIsOpen(true);
           }}
           aria-label={`Help: ${topic.title}`}
-          className={`inline-flex items-center justify-center rounded-full border border-slate-300/80 dark:border-slate-700 text-slate-500 hover:text-[#1074B1] hover:border-[#1074B1] transition-colors shrink-0 ${
-            size === 'sm' ? 'w-5 h-5' : 'w-6 h-6'
+          className={`inline-flex items-center justify-center rounded-full border border-slate-400/80 dark:border-slate-500 text-slate-700 dark:text-slate-200 hover:text-[#1074B1] dark:hover:text-[#67b7e6] hover:border-[#1074B1] transition-colors shrink-0 ${
+            size === 'sm' ? 'w-6 h-6' : 'w-7 h-7'
           }`}
         >
-          <HelpCircle className={size === 'sm' ? 'w-3 h-3' : 'w-3.5 h-3.5'} />
+          <HelpCircle className={size === 'sm' ? 'w-3.5 h-3.5' : 'w-4 h-4'} />
         </button>
       </StudioTooltip>
 

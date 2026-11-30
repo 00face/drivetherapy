@@ -209,3 +209,77 @@ describe('Safety & Anxiety Shield (Undo Buffer & Reversible Recovery)', () => {
     assert.ok(workspaceAssets.some((a) => a.id === '3'));
   });
 });
+
+describe('WCAG Contrast & Tooltip Accessibility Gate', () => {
+  it('verifies all APP_THEMES satisfy WCAG AA text contrast (>= 4.5:1) and UI accent contrast (>= 3.0:1)', async () => {
+    const { APP_THEMES, getRelativeLuminance } = await import('../src/services/themeEngine.ts');
+
+    const parseRgba = (str: string): [number, number, number, number] => {
+      if (str.startsWith('#')) {
+        const h = str.slice(1);
+        const full = h.length === 3 ? h.split('').map((c) => c + c).join('') : h;
+        return [
+          parseInt(full.slice(0, 2), 16),
+          parseInt(full.slice(2, 4), 16),
+          parseInt(full.slice(4, 6), 16),
+          1,
+        ];
+      }
+      const m = str.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+      if (m) return [+m[1], +m[2], +m[3], m[4] !== undefined ? +m[4] : 1];
+      return [255, 255, 255, 1];
+    };
+
+    const composite = (
+      fg: [number, number, number, number],
+      bg: [number, number, number, number]
+    ): [number, number, number] => {
+      const a = fg[3];
+      return [
+        fg[0] * a + bg[0] * (1 - a),
+        fg[1] * a + bg[1] * (1 - a),
+        fg[2] * a + bg[2] * (1 - a),
+      ];
+    };
+
+    const ratio = (c1: [number, number, number], c2: [number, number, number]) => {
+      const l1 = getRelativeLuminance(c1[0], c1[1], c1[2]);
+      const l2 = getRelativeLuminance(c2[0], c2[1], c2[2]);
+      return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+    };
+
+    for (const theme of APP_THEMES) {
+      const baseBg: [number, number, number, number] = theme.isDark ? [15, 23, 42, 1] : [248, 250, 252, 1];
+      const surf = composite(parseRgba(theme.surface), baseBg);
+      const txt = parseRgba(theme.text).slice(0, 3) as [number, number, number];
+      const accent = parseRgba(theme.accent).slice(0, 3) as [number, number, number];
+      const textContrast = ratio(txt, surf);
+      const accentContrast = ratio(accent, surf);
+      assert.ok(
+        textContrast >= 4.5,
+        `Theme ${theme.id} text/surface contrast ${textContrast.toFixed(2)}:1 < 4.5:1`
+      );
+      assert.ok(
+        accentContrast >= 3.0,
+        `Theme ${theme.id} accent/surface contrast ${accentContrast.toFixed(2)}:1 < 3.0:1`
+      );
+    }
+  });
+
+  it('enforces opaque high-contrast colors, Escape dismissal, and focus-visible support on tooltips', () => {
+    const tooltipSrc = fs.readFileSync(
+      path.resolve(__dirname, '../src/components/StudioTooltip.tsx'),
+      'utf8'
+    );
+    const cssSrc = fs.readFileSync(path.resolve(__dirname, '../src/index.css'), 'utf8');
+
+    assert.ok(tooltipSrc.includes("backgroundColor: '#0F172A'"), 'StudioTooltip must use opaque #0F172A background');
+    assert.ok(tooltipSrc.includes("color: '#F8FAFC'"), 'StudioTooltip must use high-contrast #F8FAFC text');
+    assert.ok(tooltipSrc.includes("e.key === 'Escape'"), 'StudioTooltip must dismiss on Escape (WCAG 1.4.13)');
+    assert.ok(
+      cssSrc.includes('[data-tooltip-align="right"]:focus-visible::after') &&
+        cssSrc.includes('[data-tooltip-align="left"]:focus-visible::after'),
+      'Aligned CSS tooltips must support keyboard :focus-visible'
+    );
+  });
+});

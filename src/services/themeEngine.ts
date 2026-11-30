@@ -157,8 +157,8 @@ const BASE_PRESETS: Theme[] = [
     surface: 'rgba(243, 239, 234, 0.92)',
     border: '#E1D7CB',
     text: '#323232',
-    accent: '#5E9BFF',
-    previewGradient: 'linear-gradient(135deg, #F3EFEA 0%, #FCC934 45%, #5E9BFF 100%)',
+    accent: '#2563EB',
+    previewGradient: 'linear-gradient(135deg, #F3EFEA 0%, #FCC934 45%, #2563EB 100%)',
     isDark: false,
   },
   {

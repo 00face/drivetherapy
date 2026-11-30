@@ -172,7 +172,7 @@ export const GMAIL_THEMES_CATALOG: GmailThemeItem[] = [
     surface: "rgba(246, 249, 238, 0.94)",
     border: "rgba(160, 180, 120, 0.6)",
     text: "#223311",
-    accent: "#689F38",
+    accent: "#4D7C0F",
     isDark: false,
     backgroundType: "fullscreen",
     warmNightVariant: {
@@ -194,7 +194,7 @@ export const GMAIL_THEMES_CATALOG: GmailThemeItem[] = [
     surface: "rgba(253, 247, 236, 0.94)",
     border: "rgba(220, 175, 110, 0.6)",
     text: "#3E2710",
-    accent: "#D97706",
+    accent: "#B45309",
     isDark: false,
     backgroundType: "fullscreen",
     warmNightVariant: {
@@ -534,7 +534,7 @@ export const GMAIL_THEMES_CATALOG: GmailThemeItem[] = [
     surface: "rgba(254, 247, 224, 0.95)",
     border: "#FEEFC3",
     text: "#78350F",
-    accent: "#EA8600",
+    accent: "#B45309",
     isDark: false,
     backgroundType: "solid",
     warmNightVariant: {
@@ -618,7 +618,7 @@ export const GMAIL_THEMES_CATALOG: GmailThemeItem[] = [
     surface: "rgba(224, 247, 250, 0.95)",
     border: "#B2EBF2",
     text: "#006064",
-    accent: "#00ACC1",
+    accent: "#00838F",
     isDark: false,
     backgroundType: "solid",
     warmNightVariant: {

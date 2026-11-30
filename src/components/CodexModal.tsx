@@ -148,7 +148,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
         <div className="px-6 pt-4 pb-3 border-b space-y-3" style={{ borderColor: 'var(--theme-border)' }}>
           {!isPolicyTab && (
             <div className="relative">
-              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-50" />
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 opacity-75" />
               <input
                 type="text"
                 value={query}

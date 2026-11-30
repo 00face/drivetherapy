@@ -841,7 +841,9 @@ body:not(.theme-has-wallpaper) .main-stage-container {
   transform: translateY(4px);
 }
 [data-tooltip-align="right"]:hover::after,
-[data-tooltip-align="right"]:hover::before {
+[data-tooltip-align="right"]:hover::before,
+[data-tooltip-align="right"]:focus-visible::after,
+[data-tooltip-align="right"]:focus-visible::before {
   transform: translateY(0);
 }
 
@@ -854,7 +856,9 @@ body:not(.theme-has-wallpaper) .main-stage-container {
   transform: translateY(4px);
 }
 [data-tooltip-align="left"]:hover::after,
-[data-tooltip-align="left"]:hover::before {
+[data-tooltip-align="left"]:hover::before,
+[data-tooltip-align="left"]:focus-visible::after,
+[data-tooltip-align="left"]:focus-visible::before {
   transform: translateY(0);
 }
 

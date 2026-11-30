@@ -129,12 +129,12 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
               <Sparkles className="w-3 h-3 text-[#BEBF61]" />
               <span>{t('onboarding.badge')}</span>
             </div>
-            <span className="text-xs text-slate-400 font-medium hidden sm:inline">Quick Start</span>
+            <span className="text-xs text-slate-600 dark:text-slate-300 font-medium hidden sm:inline">Quick Start</span>
           </div>
 
           <button
             onClick={handleDismiss}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+            className="p-1.5 rounded-xl text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
             title="Dismiss (Esc)"
             aria-label="Close"
           >
@@ -164,7 +164,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                 <span className="font-bold text-slate-800 dark:text-slate-200 block truncate">
                   {t('onboarding.cloudStreamTitle')}
                 </span>
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block truncate">
+                <span className="text-slate-600 dark:text-slate-300 text-[10px] block truncate">
                   {t('onboarding.cloudStreamDesc')}
                 </span>
               </div>
@@ -178,7 +178,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                 <span className="font-bold text-slate-800 dark:text-slate-200 block truncate">
                   {t('onboarding.speedCullingTitle')}
                 </span>
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block truncate">
+                <span className="text-slate-600 dark:text-slate-300 text-[10px] block truncate">
                   {t('onboarding.speedCullingDesc')}
                 </span>
               </div>
@@ -192,7 +192,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                 <span className="font-bold text-slate-800 dark:text-slate-200 block truncate">
                   {t('onboarding.safeTitle')}
                 </span>
-                <span className="text-slate-500 dark:text-slate-400 text-[10px] block truncate">
+                <span className="text-slate-600 dark:text-slate-300 text-[10px] block truncate">
                   {t('onboarding.safeDesc')}
                 </span>
               </div>
@@ -201,7 +201,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
 
           {/* Action Gate with Centered Squircle Buttons */}
           <div className="space-y-2.5 pt-1">
-            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+            <h3 className="text-[11px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
               Choose How to Connect Your Catalog
             </h3>
 
@@ -227,7 +227,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                   <span className="font-bold block truncate">
                     {isAuthenticating ? t('header.connecting') : t('onboarding.connectDrive')}
                   </span>
-                  <span className="text-[10px] text-slate-400 block truncate">
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 block truncate">
                     Stream directly from your cloud archive
                   </span>
                 </div>
@@ -267,7 +267,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                 </div>
                 <div className="min-w-0 flex-1">
                   <span className="font-bold block truncate">{t('onboarding.browseLocal')}</span>
-                  <span className="text-[10px] text-slate-400 block truncate">
+                  <span className="text-[10px] text-slate-600 dark:text-slate-300 block truncate">
                     Mount photos from SSD / Hard Drive
                   </span>
                 </div>
@@ -287,7 +287,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                   </div>
                   <div className="min-w-0 flex-1">
                     <span className="font-bold block truncate">Mount Media (0MB Upload)</span>
-                    <span className="text-[10px] text-slate-400 block truncate">
+                    <span className="text-[10px] text-slate-600 dark:text-slate-300 block truncate">
                       Select specific image files directly
                     </span>
                   </div>
@@ -327,7 +327,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
                       handleDismiss();
                       onOpenDiagnostics();
                     }}
-                    className="text-[11px] font-semibold text-slate-400 hover:text-slate-200 hover:underline flex items-center gap-1"
+                    className="text-[11px] font-semibold text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white hover:underline flex items-center gap-1"
                   >
                     <KeyRound className="w-3 h-3" />
                     <span>Diagnostics</span>
@@ -338,7 +338,7 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
 
             {/* Policies & Legal Bar */}
             <div className="pt-2 border-t border-slate-200/60 dark:border-slate-800/80 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-600 dark:text-slate-300">
                 {t('help.policiesLabel')}
               </span>
               <div className="flex flex-wrap items-center gap-1.5">

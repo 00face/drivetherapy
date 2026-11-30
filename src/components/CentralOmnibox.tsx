@@ -301,7 +301,7 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
             </div>
             <button
               onClick={onSignOut}
-              className="min-h-[40px] min-w-[40px] p-2 text-slate-400 hover:text-rose-500 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-rose-500 shrink-0"
+              className="min-h-[40px] min-w-[40px] p-2 text-slate-600 dark:text-slate-300 hover:text-rose-500 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors flex items-center justify-center focus-visible:ring-2 focus-visible:ring-rose-500 shrink-0"
               title="Sign out of Google Drive"
               aria-label="Sign out of Google Drive"
             >
@@ -332,7 +332,7 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
         {onOpenOAuthWizard && (
           <button
             onClick={onOpenOAuthWizard}
-            className="min-h-[40px] min-w-[40px] p-2 text-slate-500 hover:text-[#52B197] dark:text-slate-400 dark:hover:text-[#52B197] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52B197] shrink-0"
+            className="min-h-[40px] min-w-[40px] p-2 text-slate-600 hover:text-[#52B197] dark:text-slate-300 dark:hover:text-[#52B197] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#52B197] shrink-0"
             title="Google OAuth 2.0 Setup Wizard"
             aria-label="Google OAuth 2.0 Setup Wizard"
           >
@@ -343,7 +343,7 @@ export const CentralOmnibox: React.FC<CentralOmniboxProps> = ({
         {onOpenDiagnostics && (
           <button
             onClick={onOpenDiagnostics}
-            className="min-h-[40px] min-w-[40px] p-2 text-slate-500 hover:text-[#1074B1] dark:text-slate-400 dark:hover:text-[#67b7e6] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1074B1] shrink-0"
+            className="min-h-[40px] min-w-[40px] p-2 text-slate-600 hover:text-[#1074B1] dark:text-slate-300 dark:hover:text-[#67b7e6] hover:bg-slate-100 dark:hover:bg-slate-800 rounded-xl transition-colors flex items-center justify-center focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1074B1] shrink-0"
             title="Google Drive Diagnostics, API Status & Direct Token Connector"
             aria-label="Google Drive Diagnostics, API Status and Direct Token Connector"
           >
