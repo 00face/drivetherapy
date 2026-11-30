@@ -8,7 +8,6 @@
  */
 
 import React, { useState, useEffect, useRef, useMemo, Suspense, lazy } from 'react';
-import { User } from 'firebase/auth';
 import {
   MediaAsset,
   FolderNode,
@@ -21,6 +20,7 @@ import {
   ColorLabel,
   FilterRecipe,
   DriveBrowserFolder,
+  DriveAuthUser,
 } from './types';
 import { INITIAL_ASSETS, INITIAL_FOLDERS } from './services/demoCatalog';
 import {
@@ -243,7 +243,7 @@ export default function App() {
   const [localTargetPath, setLocalTargetPath] = useState<string | undefined>(undefined);
 
   // Auth & Real Google Drive Quota State
-  const [user, setUser] = useState<User | null>(null);
+  const [user, setUser] = useState<DriveAuthUser | null>(null);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isScanning, setIsScanning] = useState(false);
   const [scanType, setScanType] = useState<'quick' | 'deep' | 'folder' | null>(null);
@@ -672,12 +672,12 @@ export default function App() {
       const displayName = profileMeta?.displayName || res.userDisplayName || (email.includes('@') ? email.split('@')[0] : 'Google Drive User');
       const photoURL = profileMeta?.photoURL || res.photoURL || '';
 
-      const syntheticUser = {
+      const syntheticUser: DriveAuthUser = {
         displayName,
         email,
         photoURL,
         uid: profileMeta?.permissionId ? `gacc_${profileMeta.permissionId}` : 'google_drive_connected',
-      } as unknown as User;
+      };
       setUser(syntheticUser);
 
       // Register profile in multiAccountAuth registry dynamically (activating on sign-in)

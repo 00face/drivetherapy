@@ -311,7 +311,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
       aria-label="Application Status and Universal Search Footer"
     >
       {/* 1. Left: Live Clock & Catalog Stats */}
-      <div className="flex items-center gap-1 sm:gap-1.5 shrink-0 min-w-0 max-w-[42%] xl:max-w-none">
+      <div className="flex items-center gap-1 sm:gap-1.5 min-w-0 shrink">
         {/* Left-Justified Live Clock Button (Google Calendar Integration) */}
         <button
           onClick={onOpenCalendar}
@@ -363,7 +363,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
 
         {/* Catalog Stats & Storage Telemetry */}
         <div
-          className="flex items-center gap-1.5 sm:gap-2 shrink-0 min-w-0 px-2 py-1 rounded-xl border sidebar-opaque-card"
+          className="flex items-center gap-1.5 sm:gap-2 min-w-0 max-w-[125px] sm:max-w-[175px] xl:max-w-none px-2 py-1 rounded-xl border sidebar-opaque-card"
           style={{
             backgroundColor: 'var(--theme-surface)',
             borderColor: 'var(--theme-border)',
@@ -401,9 +401,9 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
       </div>
 
       {/* 2. Center: Footer-Docked Universal Search Omnibar + Active Scan HUD */}
-      <div className="flex items-center justify-center flex-1 min-w-[200px] max-w-2xl mx-2 gap-2">
+      <div className="flex items-center justify-center flex-1 min-w-[100px] max-w-2xl mx-1 sm:mx-2 gap-1.5 sm:gap-2">
         {onSearchChange && (
-          <div className="relative flex-1 min-w-[180px] flex items-center">
+          <div className="relative flex-1 min-w-[90px] flex items-center">
             <Search className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none shrink-0" />
             <input
               ref={searchInputRef}
@@ -841,7 +841,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
               <div className="font-bold text-[10px] sm:text-[11px] truncate leading-tight hover:text-sky-500 transition-colors">
                 {musicState.currentTrack.title}
               </div>
-              <div className="text-[9px] opacity-60 truncate leading-tight font-mono">
+              <div className="text-[9px] opacity-80 truncate leading-tight font-mono">
                 {musicState.currentTrack.artist}
               </div>
             </div>
@@ -876,7 +876,7 @@ export const UnifiedFooter: React.FC<UnifiedFooterProps> = ({
             {/* Format Badge & Expand Slide-Up Button */}
             <div className="flex items-center gap-0.5 border-l pl-1 ml-0.5 shrink-0" style={{ borderColor: 'var(--theme-border)' }}>
               <span
-                className="text-[9px] px-1 py-0.2 rounded font-mono uppercase font-bold opacity-60 bg-black/5 dark:bg-white/5 cursor-pointer hover:opacity-100"
+                className="text-[9px] px-1 py-0.2 rounded font-mono uppercase font-bold opacity-80 bg-black/5 dark:bg-white/5 cursor-pointer hover:opacity-100"
                 onClick={onOpenGoogleMusic}
                 title={`Format: ${musicState.currentTrack.format}`}
               >

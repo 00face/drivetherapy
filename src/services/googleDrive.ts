@@ -2,20 +2,10 @@
  * @license
  * SPDX-License-Identifier: Apache-2.0
  *
- * Google Drive Workspace Integration via Firebase Auth SDK
+ * Google Drive Workspace Integration via Native OAuth 2.0 PKCE & REST API
  */
 
-import { initializeApp, getApps, getApp } from 'firebase/app';
-import {
-  getAuth,
-  signInWithPopup,
-  GoogleAuthProvider,
-  onAuthStateChanged,
-  User,
-  signOut,
-} from 'firebase/auth';
-import firebaseConfig from '../../firebase-applet-config.json';
-import { MediaAsset, FolderNode, OAuthTokenRecord, DriveBrowserFolder } from '../types';
+import { MediaAsset, FolderNode, OAuthTokenRecord, DriveBrowserFolder, DriveAuthUser } from '../types';
 import { taskLogger } from './taskLogger';
 import {
   saveOAuthToken,
@@ -27,20 +17,6 @@ import {
 import { getActiveAccountProfile, saveAccountProfile } from './multiAccountAuth';
 import { classifyFile } from './fileFormatEngine';
 
-// Initialize Firebase App instance safely without duplicates
-const app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
-const auth = getAuth(app);
-
-const provider = new GoogleAuthProvider();
-provider.addScope('https://www.googleapis.com/auth/drive.readonly');
-provider.addScope('https://www.googleapis.com/auth/drive.file');
-provider.addScope('https://www.googleapis.com/auth/userinfo.profile');
-
-provider.setCustomParameters({
-  prompt: 'select_account consent',
-});
-
-let isSigningIn = false;
 let cachedTokenRecord: OAuthTokenRecord | null = loadOAuthToken();
 let cachedAccessToken: string | null = cachedTokenRecord ? cachedTokenRecord.accessToken : null;
 
@@ -244,95 +220,35 @@ export const authorizedDriveFetch = async (
   }
 };
 
-// Initialize auth state listener with automatic session rehydration
+// Initialize auth state listener with automatic session rehydration (pure native OAuth 2.0)
 export const initDriveAuth = (
-  onAuthSuccess?: (user: User, token: string, record?: OAuthTokenRecord) => void,
+  onAuthSuccess?: (user: DriveAuthUser, token: string, record?: OAuthTokenRecord) => void,
   onAuthFailure?: () => void
-) => {
-  // 1. Session rehydration check from persistent storage
+): (() => void) => {
   const storedRecord = getOAuthTokenRecord();
   if (storedRecord && !isTokenExpired(storedRecord)) {
     const activeProfile = getActiveAccountProfile();
-    const syntheticUser = {
+    const syntheticUser: DriveAuthUser = {
       displayName: activeProfile?.name || (storedRecord.userEmail ? storedRecord.userEmail.split('@')[0] : 'Google Drive User'),
       email: activeProfile?.email || storedRecord.userEmail || 'drive-user@google.com',
       photoURL: activeProfile?.avatarUrl || '',
       uid: activeProfile?.id || 'google_drive_rehydrated',
-    } as unknown as User;
+    };
     if (onAuthSuccess) onAuthSuccess(syntheticUser, storedRecord.accessToken, storedRecord);
+  } else {
+    cachedAccessToken = null;
+    cachedTokenRecord = null;
+    if (onAuthFailure) onAuthFailure();
   }
-
-  // 2. Firebase auth state listener
-  return onAuthStateChanged(auth, async (user: User | null) => {
-    if (user) {
-      const record = getOAuthTokenRecord();
-      if (record && !isTokenExpired(record)) {
-        if (onAuthSuccess) onAuthSuccess(user, record.accessToken, record);
-      } else if (!isSigningIn) {
-        cachedAccessToken = null;
-        cachedTokenRecord = null;
-        if (onAuthFailure) onAuthFailure();
-      }
-    } else {
-      const record = getOAuthTokenRecord();
-      if (!record || isTokenExpired(record)) {
-        cachedAccessToken = null;
-        cachedTokenRecord = null;
-        if (onAuthFailure) onAuthFailure();
-      }
-    }
-  });
+  return () => {};
 };
 
-export const googleDriveSignIn = async (): Promise<{ user: User; accessToken: string; record: OAuthTokenRecord } | null> => {
-  try {
-    isSigningIn = true;
-    const result = await signInWithPopup(auth, provider);
-    const credential = GoogleAuthProvider.credentialFromResult(result);
-    if (!credential?.accessToken) {
-      throw new Error('Failed to obtain Google Drive access token from credential');
-    }
-
-    const acquiredAt = Date.now();
-    const expiresIn = 3600;
-    const record: OAuthTokenRecord = {
-      accessToken: credential.accessToken,
-      acquiredAt,
-      expiresAt: acquiredAt + expiresIn * 1000,
-      expiresIn,
-      scopes: [
-        'https://www.googleapis.com/auth/drive.readonly',
-        'https://www.googleapis.com/auth/drive.file',
-      ],
-      tokenType: 'Bearer',
-      provider: 'firebase',
-      userEmail: result.user.email || undefined,
-    };
-
-    saveOAuthToken(record);
-    cachedTokenRecord = record;
-    cachedAccessToken = credential.accessToken;
-    return { user: result.user, accessToken: cachedAccessToken, record };
-  } catch (error: any) {
-    console.error('Google Drive sign in failed:', error);
-    let friendlyMessage = error.message || 'Authentication failed';
-
-    if (error.code === 'auth/popup-blocked') {
-      friendlyMessage = 'Google OAuth cannot render inside an embedded iframe due to X-Frame-Options: DENY clickjacking protection and partitioned cookies. Launching top-level authorization window...';
-    } else if (error.code === 'auth/popup-closed-by-user') {
-      friendlyMessage = 'The Google sign-in window was closed before finishing authorization.';
-    } else if (error.code === 'auth/cancelled-popup-request') {
-      friendlyMessage = 'Previous sign-in attempt was cancelled.';
-    } else if (error.code === 'auth/unauthorized-domain') {
-      friendlyMessage = 'The preview origin is constrained by domain whitelisting inside framed environments. Use the top-level standalone window or direct token option to authenticate immediately.';
-    }
-
-    const enhancedError = new Error(friendlyMessage);
-    (enhancedError as any).code = error.code;
-    throw enhancedError;
-  } finally {
-    isSigningIn = false;
+export const googleDriveSignIn = async (): Promise<{ user: DriveAuthUser; accessToken: string; record: OAuthTokenRecord } | null> => {
+  const win = startDirectServerOAuth();
+  if (!win) {
+    throw new Error('Popup window was restricted by your browser. Please allow popups or use the OAuth Setup Wizard.');
   }
+  return null;
 };
 
 // Directly set a Google OAuth Access Token (e.g. from Google OAuth Playground) with persistence
@@ -499,11 +415,6 @@ export const logoutDrive = async (): Promise<void> => {
     } catch (e) {
       console.warn('Token revocation on logout notice:', e);
     }
-  }
-  try {
-    await signOut(auth);
-  } catch (e) {
-    console.warn('Signout warning:', e);
   }
   clearOAuthToken();
   cachedAccessToken = null;

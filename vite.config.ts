@@ -48,7 +48,7 @@ export default defineConfig(() => {
             groups: [
               { name: 'vendor-react', test: /node_modules\/(react|react-dom|scheduler)\//, priority: 30 },
               { name: 'vendor-icons', test: /node_modules\/lucide-react\//, priority: 25 },
-              { name: 'vendor-firebase', test: /node_modules\/(@?firebase|idb)\//, priority: 20 },
+              { name: 'vendor-idb', test: /node_modules\/idb\//, priority: 20 },
               { name: 'vendor-ai-wasm', test: /node_modules\/(@huggingface|onnxruntime-web|tesseract\.js)\//, priority: 20 },
               { name: 'i18n-data', test: /src\/(i18n\/locales|data\/fileFormatsDatabase)/, priority: 15 },
             ],

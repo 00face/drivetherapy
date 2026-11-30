@@ -2,14 +2,12 @@ import express, { Request, Response } from 'express';
 import { createServer as createViteServer } from 'vite';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import dotenv from 'dotenv';
-import { GoogleGenAI } from '@google/genai';
+import zlib from 'zlib';
 import crypto from 'crypto';
 import fs from 'fs';
 import os from 'os';
 import { execFile, spawn } from 'child_process';
 import { buildFfmpegHlsArgs } from './src/services/hlsStreamingEngine';
-import compression from 'compression';
 import type { Server as HttpServer } from 'http';
 import {
   DEFAULT_CLEAN_PORT,
@@ -63,7 +61,14 @@ import {
   getObservabilitySnapshot,
 } from './server/observability/telemetry';
 
-dotenv.config();
+const envPath = path.resolve(process.cwd(), '.env');
+if (fs.existsSync(envPath) && typeof (process as any).loadEnvFile === 'function') {
+  try {
+    (process as any).loadEnvFile(envPath);
+  } catch {
+    // Ignore malformed .env lines
+  }
+}
 
 const __resolvedFilename =
   typeof import.meta?.url === 'string' && import.meta.url
@@ -95,8 +100,43 @@ app.use((_req: Request, res: Response, next) => {
 // [WO-117] Phase 16 Request Correlation ID & Structured Latency/Error Telemetry Middleware
 app.use(correlationAndTelemetryMiddleware);
 
-// Enable Gzip/Deflate/Brotli Compression for Fast Asset Delivery & Snappy Startup
-app.use(compression());
+// Native Node.js zlib Gzip Compression Middleware (skips binary media streams)
+app.use((req: Request, res: Response, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (
+    !acceptEncoding.includes('gzip') ||
+    req.path.startsWith('/api/drive/stream') ||
+    req.path.startsWith('/api/fs/stream') ||
+    req.path.startsWith('/api/gcs/stream')
+  ) {
+    next();
+    return;
+  }
+
+  const origSend = res.send.bind(res);
+  res.send = ((body?: any) => {
+    if (res.headersSent || body == null) return origSend(body);
+    const contentType = String(res.getHeader('content-type') || '');
+    const isCompressible =
+      typeof body === 'string' ||
+      Buffer.isBuffer(body) &&
+        /json|text|javascript|xml|svg|css|html/i.test(contentType);
+    const buf = typeof body === 'string' ? Buffer.from(body) : Buffer.isBuffer(body) ? body : null;
+    if (!isCompressible || !buf || buf.length < 1024) {
+      return origSend(body);
+    }
+    try {
+      const zipped = zlib.gzipSync(buf);
+      res.setHeader('Content-Encoding', 'gzip');
+      res.removeHeader('Content-Length');
+      res.setHeader('Vary', 'Accept-Encoding');
+      return origSend(zipped);
+    } catch {
+      return origSend(body);
+    }
+  }) as any;
+  next();
+});
 
 // Scoped JSON payload limits: 4mb default globally, 50mb only on media/Gemini/Takeout routes
 app.use('/api/gemini', express.json({ limit: '50mb' }));
@@ -724,19 +764,45 @@ app.get('/api/auth/google/accounts', async (req: Request, res: Response) => {
 
 // 7. Google Music Host endpoints mounted at /api/music/* (see createMusicHostRouter)
 
-// Shared server-side Gemini client
-const getGeminiClient = () => {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
+// Shared server-side native fetch Gemini REST helper
+async function callGeminiGenerateContent(
+  model: string,
+  contents: any
+): Promise<{ text: string }> {
+  const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '';
+  if (!apiKey) {
+    throw new Error('Missing GEMINI_API_KEY');
+  }
+  const normalizedContents =
+    typeof contents === 'string'
+      ? [{ role: 'user', parts: [{ text: contents }] }]
+      : Array.isArray(contents)
+        ? contents
+        : [{ role: 'user', parts: contents.parts || [] }];
+
+  const resp = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`,
+    {
+      method: 'POST',
       headers: {
+        'Content-Type': 'application/json',
+        'x-goog-api-key': apiKey,
         'User-Agent': 'aistudio-build',
       },
-    },
-  });
-};
+      body: JSON.stringify({ contents: normalizedContents }),
+    }
+  );
+  if (!resp.ok) {
+    const errText = await resp.text().catch(() => '');
+    throw new Error(`Gemini API HTTP ${resp.status}: ${errText.slice(0, 240)}`);
+  }
+  const data: any = await resp.json();
+  const text =
+    data?.candidates?.[0]?.content?.parts
+      ?.map((p: any) => p?.text || '')
+      .join('') || '';
+  return { text };
+}
 
 // Health prober
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -1043,8 +1109,8 @@ app.post('/api/gemini/analyze', async (req: Request, res: Response) => {
       return;
     }
 
-    const ai = getGeminiClient();
-    if (!ai) {
+    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '';
+    if (!apiKey) {
       res.status(503).json({
         error: 'Gemini API key is not configured on the server. Falling back to local in-browser models.',
         fallback: true,
@@ -1086,19 +1152,16 @@ Rules:
 - Return raw JSON only with no markdown backticks.
 `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: {
-        parts: [
-          {
-            inlineData: {
-              mimeType,
-              data: base64Data,
-            },
+    const response = await callGeminiGenerateContent('gemini-3.8-flash', {
+      parts: [
+        {
+          inlineData: {
+            mimeType,
+            data: base64Data,
           },
-          { text: promptText },
-        ],
-      },
+        },
+        { text: promptText },
+      ],
     });
 
     const rawText = (response.text || '{}').trim();
@@ -1130,9 +1193,9 @@ Rules:
 app.post('/api/gemini/search', async (req: Request, res: Response) => {
   try {
     const { query, catalogSummary } = req.body;
-    const ai = getGeminiClient();
+    const apiKey = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY || '';
 
-    if (!ai) {
+    if (!apiKey) {
       res.status(503).json({ error: 'Gemini API not configured.', fallback: true });
       return;
     }
@@ -1147,10 +1210,7 @@ Return a JSON array of matching item IDs ranked by relevance:
 Return raw JSON only.
 `;
 
-    const response = await ai.models.generateContent({
-      model: 'gemini-3.8-flash',
-      contents: prompt,
-    });
+    const response = await callGeminiGenerateContent('gemini-3.8-flash', prompt);
 
     const rawText = (response.text || '[]').trim();
     const cleaned = rawText.replace(/```json/g, '').replace(/```/g, '').trim();

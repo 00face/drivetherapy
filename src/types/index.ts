@@ -284,3 +284,11 @@ export interface OAuthScopeInspection {
   hasDriveFull: boolean;
   error?: string;
 }
+
+export interface DriveAuthUser {
+  uid: string;
+  email: string | null;
+  displayName: string | null;
+  photoURL: string | null;
+  permissionId?: string;
+}

@@ -28,8 +28,7 @@ import {
 } from 'lucide-react';
 import { CodexHelpBadge } from './CodexHelpBadge';
 import { CodexTopicId } from '../services/codexContent';
-import { User } from 'firebase/auth';
-import { MediaAsset, ProviderConfig } from '../types';
+import { MediaAsset, ProviderConfig, DriveAuthUser } from '../types';
 import { useTranslation } from '../i18n';
 import { DisplayTier } from '../services/adaptiveDisplayProfile';
 import { StudioTooltip } from './StudioTooltip';
@@ -44,7 +43,7 @@ interface CentralOmniboxProps {
   onSelectProvider?: (id: string) => void;
   searchMode?: 'text' | 'semantic';
   onToggleSearchMode?: () => void;
-  user: User | null;
+  user: DriveAuthUser | null;
   onSignIn: () => void;
   onSignOut: () => void;
   isAuthenticating: boolean;
