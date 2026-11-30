@@ -366,6 +366,8 @@ export default function App() {
       return true;
     }
   });
+  // Show the Welcome Screen first on initial load before mounting the full workspace chrome
+  const [hasEnteredWorkspace, setHasEnteredWorkspace] = useState<boolean>(() => !isWelcomeSplashOpen);
   const [isAboutModalOpen, setIsAboutModalOpen] = useState(false);
   const [isAiInspectorOpen, setIsAiInspectorOpen] = useState(false);
   const [aiInspectorAsset, setAiInspectorAsset] = useState<MediaAsset | null>(null);
@@ -2958,6 +2960,45 @@ export default function App() {
       currentTheme.id === 'gemini-design' ||
       GOOGLE_BRAND_BACKDROP_IDS.has(currentTheme.id)
   );
+
+  if (!hasEnteredWorkspace && isWelcomeSplashOpen) {
+    return (
+      <div
+        style={{
+          background: hasAmbientBackdrop ? 'transparent' : 'var(--theme-bg, #F4F7FB)',
+          backgroundColor: hasAmbientBackdrop ? 'transparent' : 'var(--theme-bg, #F4F7FB)',
+          color: 'var(--theme-text, inherit)',
+        }}
+        className="flex flex-col h-screen w-screen overflow-hidden relative isolate"
+      >
+        {currentTheme.id === 'labs' && <LabsThemeBackground />}
+        {currentTheme.id === 'gemini-design' && <GeminiDesignBackground />}
+        {GOOGLE_BRAND_BACKDROP_IDS.has(currentTheme.id) && (
+          <GoogleBrandBackdrop themeId={currentTheme.id} />
+        )}
+        <WelcomeSplashScreenModal
+          isOpen={isWelcomeSplashOpen}
+          onClose={() => {
+            setIsWelcomeSplashOpen(false);
+            setHasEnteredWorkspace(true);
+          }}
+          onSignIn={handleSignIn}
+          onMountLocalFolder={() => setCurrentMode('local-files')}
+          onImportFiles={handleImportLocalFiles}
+          onLoadSampleShoot={handleLoadSampleShoot}
+          isAuthenticating={isAuthenticating}
+          onOpenDiagnostics={() => setIsAuthModalOpen(true)}
+          onLaunchStandaloneAuth={handleLaunchStandaloneAuth}
+          onOpenOAuthWizard={() => setIsOAuthWizardOpen(true)}
+          onOpenPolicyTab={(tab) => {
+            setCodexTopicId(null);
+            setCodexTab(tab);
+            setIsCodexOpen(true);
+          }}
+        />
+      </div>
+    );
+  }
 
   return (
     <div

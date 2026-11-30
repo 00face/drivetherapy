@@ -98,14 +98,14 @@ export const WelcomeSplashScreenModal: React.FC<WelcomeSplashScreenModalProps> =
 
   return (
     <div
-      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+      className="fixed inset-0 z-[99999] flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-sm"
       aria-modal="true"
       role="dialog"
       aria-label="Welcome to Drive Therapy"
       onClick={handleDismiss}
     >
       <div
-        className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl border shadow-2xl theme-card overflow-hidden animate-in zoom-in-95 duration-150 relative"
+        className="w-full max-w-2xl max-h-[92vh] flex flex-col rounded-3xl border shadow-2xl theme-card overflow-hidden relative"
         style={{
           backgroundColor: 'var(--theme-surface)',
           borderColor: 'var(--theme-border)',
