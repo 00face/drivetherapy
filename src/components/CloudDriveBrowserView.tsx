@@ -509,7 +509,7 @@ export const CloudDriveBrowserView: React.FC<CloudDriveBrowserViewProps> = ({
       <header className="p-3.5 rounded-2xl border shadow-xs flex flex-col gap-3 theme-card">
         <div className="flex flex-wrap items-center justify-between gap-2">
           {/* Directional Nav + Breadcrumbs */}
-          <div className="flex items-center gap-1.5 flex-1 min-w-[260px]">
+          <div className="flex items-center flex-wrap gap-1.5 flex-1 min-w-[220px]">
             <button
               onClick={handleBack}
               disabled={history.length === 0}
@@ -558,7 +558,7 @@ export const CloudDriveBrowserView: React.FC<CloudDriveBrowserViewProps> = ({
             {/* Breadcrumbs */}
             <nav
               aria-label="Google Drive Breadcrumbs"
-              className="flex-1 min-w-0 ml-1 flex items-center gap-1 px-3 min-h-[44px] rounded-xl bg-black/5 dark:bg-white/5 border border-slate-200/60 dark:border-slate-700/60 overflow-x-auto custom-scrollbar text-xs"
+              className="flex-1 min-w-[140px] ml-1 flex items-center gap-1 px-3 min-h-[44px] rounded-xl bg-black/5 dark:bg-white/5 border border-slate-200/60 dark:border-slate-700/60 overflow-x-auto custom-scrollbar text-xs"
             >
               <Cloud className="w-4 h-4 text-[#1074B1] shrink-0 mr-1" />
               {breadcrumbs.map((b, idx) => (
@@ -579,9 +579,9 @@ export const CloudDriveBrowserView: React.FC<CloudDriveBrowserViewProps> = ({
           </div>
 
           {/* Search & View Mode Switcher */}
-          <div className="flex items-center gap-2 shrink-0 flex-wrap">
-            <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-1.5">
-              <div className="relative">
+          <div className="flex items-center gap-2 flex-wrap">
+            <form onSubmit={handleSearchSubmit} className="relative flex items-center gap-1.5 flex-1 sm:flex-initial min-w-[180px]">
+              <div className="relative flex-1 sm:flex-initial">
                 <Search className="w-4 h-4 ui-card-meta absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
                   type="text"
@@ -589,7 +589,7 @@ export const CloudDriveBrowserView: React.FC<CloudDriveBrowserViewProps> = ({
                   onChange={(e) => setSearchInput(e.target.value)}
                   placeholder="Search Drive (Enter for remote)..."
                   aria-label="Search Google Drive folder or account"
-                  className="w-48 sm:w-56 pl-9 pr-3 text-xs rounded-xl bg-black/5 dark:bg-white/10 border border-slate-300/60 dark:border-slate-700 focus:border-[#1074B1] ui-card-title placeholder:opacity-60 focus:outline-none min-h-[44px]"
+                  className="w-full sm:w-52 pl-9 pr-3 text-xs rounded-xl bg-black/5 dark:bg-white/10 border border-slate-300/60 dark:border-slate-700 focus:border-[#1074B1] ui-card-title placeholder:opacity-60 focus:outline-none min-h-[44px]"
                 />
               </div>
               <button

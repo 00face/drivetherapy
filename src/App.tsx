@@ -3143,7 +3143,6 @@ export default function App() {
         variant="secondary-header"
         onQuickScan={handleQuickScan}
         onDeepScan={handleDeepScan}
-        onMountLocalDrive={handleImportLocalFolder}
         isScanning={isScanning}
         scanType={scanType}
         cloudConnected={Boolean(user)}
@@ -3480,6 +3479,7 @@ export default function App() {
               externalCategory={selectedCategory}
               onExternalCategoryChange={(c) => setSelectedCategory(c as any)}
               targetPath={localTargetPath}
+              onMountLocal={handleImportLocalFolder}
               onPreviewAsset={(asset, list) => {
                 setSelectedAsset(asset);
                 setLightboxInitialEditMode(false);

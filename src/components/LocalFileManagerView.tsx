@@ -38,6 +38,7 @@ import {
   Camera,
   FolderOpen,
   MoreVertical,
+  FolderPlus,
 } from 'lucide-react';
 import { MediaHoverScrubber } from './MediaHoverScrubber';
 import { PreviewEyeToggles } from './PreviewEyeToggles';
@@ -58,6 +59,7 @@ interface LocalFileManagerViewProps {
   onPreviewAsset?: (asset: MediaAsset, list?: MediaAsset[]) => void;
   onImportFolderToCatalog?: (folderPath: string) => Promise<number>;
   onImportAssetsToCatalog?: (assets: MediaAsset[]) => void;
+  onMountLocal?: () => void;
   onContextMenu?: (asset: MediaAsset, e: React.MouseEvent) => void;
   externalSearchQuery?: string;
   onExternalSearchChange?: (q: string) => void;
@@ -72,6 +74,7 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
   onPreviewAsset,
   onImportFolderToCatalog,
   onImportAssetsToCatalog,
+  onMountLocal,
   onContextMenu,
   externalSearchQuery,
   onExternalSearchChange,
@@ -414,10 +417,10 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
 
   return (
     <div className="space-y-4">
-      {/* 1. Top Navigation & Location Bar */}
-      <div className="p-3.5 rounded-2xl border shadow-xs flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 theme-card">
+      {/* 1. Top Navigation & Location Bar (Responsive Wrap) */}
+      <div className="p-3.5 rounded-2xl border shadow-xs flex flex-wrap items-center justify-between gap-2.5 theme-card">
         {/* Navigation Controls & Breadcrumbs */}
-        <div className="flex items-center gap-1.5 flex-1 min-w-0">
+        <div className="flex items-center flex-wrap gap-1.5 flex-1 min-w-[240px]">
           <button
             onClick={handleBack}
             disabled={history.length === 0}
@@ -487,7 +490,7 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
           </button>
 
           {/* Interactive Breadcrumb Trail or Editable Path Bar */}
-          <div className="flex-1 min-w-0 ml-1">
+          <div className="flex-1 min-w-[140px] ml-1">
             {isEditingPath ? (
               <form onSubmit={handlePathSubmit} className="w-full">
                 <input
@@ -530,16 +533,16 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
         </div>
 
         {/* Search, Filter & View Controls */}
-        <div className="flex items-center gap-2">
+        <div className="flex items-center flex-wrap gap-2 shrink-0">
           {/* Quick Search in Folder */}
-          <div className="relative">
-            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative flex-1 sm:flex-initial min-w-[150px]">
+            <Search className="w-3.5 h-3.5 text-slate-600 dark:text-slate-300 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={t('localManager.searchPlaceholder')}
-              className="w-32 sm:w-44 pl-8 pr-2 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-[#1074B1] text-slate-800 dark:text-slate-200 focus:outline-none"
+              className="w-full sm:w-44 pl-8 pr-2 py-1.5 text-xs rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-transparent focus:border-[#1074B1] text-slate-800 dark:text-slate-200 focus:outline-none"
             />
           </div>
 
@@ -573,9 +576,20 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
         </div>
       </div>
 
-      {/* 2. Quick Access Location Strip */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar text-xs">
-        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider shrink-0 mr-1">
+      {/* 2. Quick Access Location Strip (Mount Local + Responsive Wrap) */}
+      <div className="flex items-center flex-wrap gap-1.5 pb-1 text-xs">
+        {onMountLocal && (
+          <button
+            type="button"
+            onClick={onMountLocal}
+            className="px-3 py-1.5 rounded-xl border border-amber-500/45 bg-amber-500/15 text-amber-800 dark:text-amber-300 hover:bg-amber-500/25 font-bold flex items-center gap-1.5 shrink-0 transition-all active:scale-[0.98]"
+            title="Mount Local Folder into Catalog (0MB Uploaded)"
+          >
+            <FolderPlus className="w-3.5 h-3.5 shrink-0" />
+            <span>Mount Local</span>
+          </button>
+        )}
+        <span className="text-[11px] font-bold text-slate-600 dark:text-slate-300 uppercase tracking-wider shrink-0 mr-1">
           {t('ribbon.title')}:
         </span>
         {quickAccess.map((loc) => {
