@@ -174,6 +174,54 @@ export type GoogleMusicListener = (state: GoogleMusicState) => void;
 
 const LIBRARY_CACHE_META_KEY = 'music_library_cache_v1';
 
+/** Convert a catalog/file-manager MediaAsset into a playable MusicTrack. */
+function mapMediaAssetToMusicTrack(a: MediaAsset): MusicTrack {
+  const ext = (a.extension || 'mp3').toLowerCase();
+  const format =
+    ext === 'flac' ? 'flac' :
+    ext === 'ogg' ? 'ogg' :
+    ext === 'wav' ? 'wav' :
+    ext === 'mp4' ? 'mp4' :
+    ext === 'webm' ? 'webm' : 'mp3';
+
+  let title = (a.name || 'Untitled').replace(/\.[^/.]+$/, '');
+  let artist = a.source === 'local' ? 'Local Disk' : 'Unknown Artist';
+  if (title.includes(' - ')) {
+    const parts = title.split(' - ');
+    artist = parts[0].trim();
+    title = parts.slice(1).join(' - ').trim();
+  }
+
+  const pathParts = (a.path || '').split('/').filter(Boolean);
+  const albumName =
+    pathParts.length > 1
+      ? pathParts[pathParts.length - 2]
+      : a.source === 'local'
+      ? 'Local Files'
+      : 'Google Drive';
+
+  return {
+    id: a.id,
+    driveFileId: a.source === 'local' ? undefined : a.id.replace(/^drive_/, ''),
+    mimeType: a.mimeType,
+    title,
+    artist,
+    album: albumName,
+    durationSeconds: 0,
+    albumArtUrl:
+      a.thumbnailUrl ||
+      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80',
+    genre: a.category === 'video' ? 'Local Video' : a.source === 'local' ? 'Local Audio' : 'Drive Audio',
+    format,
+    isVideo: a.category === 'video',
+    source: a.source === 'local' ? 'local' : 'cloud',
+    localPath: a.source === 'local' ? a.path : undefined,
+    videoUrl: a.category === 'video' ? a.cloudUrl || a.path : undefined,
+    subCategory: 'songs',
+    modifiedAt: a.modifiedTime ? Date.parse(a.modifiedTime) : undefined,
+  };
+}
+
 export class GoogleMusicEngine {
   private playlists: MusicPlaylist[] = [];
   private subAccounts: GoogleMusicSubAccount[] = [];
@@ -209,6 +257,8 @@ export class GoogleMusicEngine {
   private isPipActive = false;
 
   private localTracks: MusicTrack[] = [];
+  private syncedCatalogTracks: MusicTrack[] = [];
+  private lastScannedLocalPath: string | undefined = undefined;
   private listeners: Set<GoogleMusicListener> = new Set();
   private synthInterval: any = null;
   private synthCtx: AudioContext | null = null;
@@ -634,49 +684,14 @@ export class GoogleMusicEngine {
       const cachedDriveTracks = this.accountDriveTracksMap.get(this.activeSubAccountId) || [];
       const ratings = getTrackRatings(this.activeSubAccountId);
 
-      const catalogTracks: MusicTrack[] = mediaAssets.map((a) => {
-        const ext = (a.extension || 'mp3').toLowerCase();
-        const format =
-          ext === 'flac' ? 'flac' :
-          ext === 'ogg' ? 'ogg' :
-          ext === 'wav' ? 'wav' :
-          ext === 'mp4' ? 'mp4' :
-          ext === 'webm' ? 'webm' : 'mp3';
+      const catalogTracks: MusicTrack[] = mediaAssets.map(mapMediaAssetToMusicTrack);
 
-        let title = a.name.replace(/\.[^/.]+$/, '');
-        let artist = 'Unknown Artist';
-        if (title.includes(' - ')) {
-          const parts = title.split(' - ');
-          artist = parts[0].trim();
-          title = parts.slice(1).join(' - ').trim();
-        }
-
-        const pathParts = (a.path || '').split('/').filter(Boolean);
-        const albumName = pathParts.length > 1
-          ? pathParts[pathParts.length - 2]
-          : (a.source === 'local' ? 'Local Files' : 'Google Drive');
-
-        return {
-          id: a.id,
-          driveFileId: a.source === 'local' ? undefined : a.id.replace(/^drive_/, ''),
-          mimeType: a.mimeType,
-          title,
-          artist,
-          album: albumName,
-          durationSeconds: 0,
-          albumArtUrl: a.thumbnailUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80',
-          genre: a.category === 'video' ? 'Video Stream' : (a.source === 'local' ? 'Local Audio' : 'Drive Audio'),
-          format,
-          isVideo: a.category === 'video',
-          source: a.source === 'local' ? 'local' : 'cloud',
-          localPath: a.source === 'local' ? a.path : undefined,
-          videoUrl: a.category === 'video' ? a.cloudUrl || a.path : undefined,
-          subCategory: 'songs',
-          modifiedAt: a.modifiedTime ? Date.parse(a.modifiedTime) : undefined,
-        };
-      });
-
-      const mergedAll: MusicTrack[] = mergeTracks(cachedDriveTracks, catalogTracks, this.localTracks).map((t) => {
+      const mergedAll: MusicTrack[] = mergeTracks(
+        cachedDriveTracks,
+        this.syncedCatalogTracks,
+        catalogTracks,
+        this.localTracks
+      ).map((t) => {
         const r = ratings[t.id];
         return r ? { ...t, rating: r, isLiked: r === 'up' } : t;
       });
@@ -1062,68 +1077,60 @@ export class GoogleMusicEngine {
     this.emitState();
   }
 
-  public async scanLocalDriveMedia(force = false): Promise<void> {
-    if (!force && this.localScanPromise) {
+  /** Sync live mounted/imported File Manager & Catalog assets immediately into the Media Player. */
+  public syncCatalogAssets(assets: MediaAsset[]): void {
+    const mediaTracks = assets
+      .filter((a) => a.category === 'audio' || a.category === 'video')
+      .map(mapMediaAssetToMusicTrack);
+    this.syncedCatalogTracks = mediaTracks;
+    const localFromCatalog = mediaTracks.filter((t) => t.source === 'local');
+    this.localTracks = mergeTracks(localFromCatalog, this.localTracks);
+    void this.syncUserAccountMedia(false);
+  }
+
+  public getLastScannedLocalPath(): string | undefined {
+    return this.lastScannedLocalPath;
+  }
+
+  public async scanLocalDriveMedia(force = false, customPath?: string): Promise<void> {
+    const cleanPath = customPath?.trim() ? customPath.trim() : undefined;
+    const pathChanged = Boolean(cleanPath && cleanPath !== this.lastScannedLocalPath);
+    if (!force && !pathChanged && this.localScanPromise) {
       return this.localScanPromise;
     }
-    if (!force && this.lastLocalScanAt > 0 && Date.now() - this.lastLocalScanAt < 30_000) {
+    if (!force && !pathChanged && this.lastLocalScanAt > 0 && Date.now() - this.lastLocalScanAt < 30_000) {
       return;
     }
 
+    if (cleanPath) {
+      this.lastScannedLocalPath = cleanPath;
+    }
+    const targetPath = cleanPath || this.lastScannedLocalPath;
+
     this.lastLocalScanAt = Date.now();
+    this.libraryStatus = { loading: true, count: this.getAllTracksFlat().length };
+    this.emitState();
+
     const task = (async () => {
       try {
         const [osScanned, catalogAssets] = await Promise.all([
-          fetchLocalDiskMusicLibrary(),
+          fetchLocalDiskMusicLibrary(targetPath),
           loadAssets().catch(() => []),
         ]);
-        const localAudioVideo = catalogAssets.filter(
-          (a) => a.source === 'local' && (a.category === 'audio' || a.category === 'video')
-        );
+        const fromCatalog: MusicTrack[] = catalogAssets
+          .filter((a) => a.source === 'local' && (a.category === 'audio' || a.category === 'video'))
+          .map(mapMediaAssetToMusicTrack);
+        const syncedLocal = this.syncedCatalogTracks.filter((t) => t.source === 'local');
 
-        const fromCatalog: MusicTrack[] = localAudioVideo.map((a) => {
-          const ext = (a.extension || 'mp3').toLowerCase();
-          const format =
-            ext === 'flac' ? 'flac' :
-            ext === 'ogg' ? 'ogg' :
-            ext === 'wav' ? 'wav' :
-            ext === 'mp4' ? 'mp4' :
-            ext === 'webm' ? 'webm' : 'mp3';
-
-          let title = (a.name || 'Untitled').replace(/\.[^/.]+$/, '');
-          let artist = 'Local Disk';
-          if (title.includes(' - ')) {
-            const parts = title.split(' - ');
-            artist = parts[0].trim();
-            title = parts.slice(1).join(' - ').trim();
-          }
-          const pathParts = (a.path || '').split('/').filter(Boolean);
-          const albumName = pathParts.length > 1 ? pathParts[pathParts.length - 2] : 'Local Computer Media';
-
-          return {
-            id: a.id,
-            title,
-            artist,
-            album: albumName,
-            durationSeconds: 0,
-            albumArtUrl: a.thumbnailUrl || 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80',
-            genre: a.category === 'video' ? 'Local Video' : 'Local Audio',
-            format,
-            isVideo: a.category === 'video',
-            source: 'local',
-            localPath: a.path,
-            modifiedAt: a.modifiedTime ? Date.parse(a.modifiedTime) : undefined,
-          };
-        });
-
-        this.localTracks = mergeTracks(osScanned, fromCatalog);
+        this.localTracks = mergeTracks(osScanned, syncedLocal, fromCatalog);
         this.lastLocalScanAt = Date.now();
         await this.syncUserAccountMedia(false);
-        this.emitState();
       } catch (e) {
         console.warn('Local media scan note:', e);
       } finally {
         this.localScanPromise = null;
+        this.libraryStatus = { loading: false, count: this.getAllTracksFlat().length };
+        this.emitState();
       }
     })();
 

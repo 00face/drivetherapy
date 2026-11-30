@@ -585,6 +585,11 @@ export default function App() {
     return () => unsubscribe();
   }, []);
 
+  // Sync mounted/imported File Manager media assets into the Media Player engine automatically
+  useEffect(() => {
+    googleMusicEngine.syncCatalogAssets(assets);
+  }, [assets]);
+
   // Silent Background Token Refresh Monitor (every 30s — no user-facing expiration prompts)
   useEffect(() => {
     if (!user) return;
@@ -3520,6 +3525,7 @@ export default function App() {
               externalCategory={selectedCategory}
               onExternalCategoryChange={(c) => setSelectedCategory(c as any)}
               targetPath={localTargetPath}
+              onPathChange={(path) => setLocalTargetPath(path)}
               onMountLocal={handleImportLocalFolder}
               onPreviewAsset={(asset, list) => {
                 setSelectedAsset(asset);
@@ -4552,6 +4558,16 @@ export default function App() {
           googleMusicEngine.setPipActive(false);
         }}
         user={user}
+        mountedLocalPath={localTargetPath}
+        onMountLocalFolder={() => {
+          setIsGoogleMusicOpen(false);
+          setCurrentMode('local-files');
+        }}
+        onPickLocalMedia={handleImportLocalFiles}
+        onOpenLocalMountModal={() => {
+          setIsGoogleMusicOpen(false);
+          setIsLocalMountModalOpen(true);
+        }}
       />
 
       {/* 25. Floating Picture-in-Picture (PiP) Persistent Player Overlay */}

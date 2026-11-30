@@ -94,6 +94,10 @@ interface GoogleMusicPlayerModalProps {
   onClosePip?: () => void;
   isPipActive?: boolean;
   user?: any;
+  mountedLocalPath?: string;
+  onMountLocalFolder?: () => void;
+  onPickLocalMedia?: () => void;
+  onOpenLocalMountModal?: () => void;
 }
 
 export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
@@ -103,6 +107,10 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
   onClosePip,
   isPipActive = false,
   user,
+  mountedLocalPath,
+  onMountLocalFolder,
+  onPickLocalMedia,
+  onOpenLocalMountModal,
 }) => {
   const [musicState, setMusicState] = useState<GoogleMusicState>(() =>
     googleMusicEngine.getState()
@@ -760,11 +768,11 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
             {/* Rescan Drive & Local OS Folders + Enrich UID Tags */}
             <button
               onClick={() => {
-                googleMusicEngine.scanLocalDriveMedia(true);
-                googleMusicEngine.refreshDriveLibrary(true);
+                void googleMusicEngine.scanLocalDriveMedia(true, mountedLocalPath);
+                void googleMusicEngine.refreshDriveLibrary(true);
               }}
               className="min-h-[40px] px-2.5 rounded-xl transition-all border border-transparent opacity-80 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10 flex items-center gap-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
-              title="Rescan Google Drive & Local OS Music/Video Folders"
+              title="Rescan Google Drive & Mounted Local Folders"
             >
               <RefreshCw className={`w-3.5 h-3.5 text-sky-500 ${musicState.libraryStatus.loading ? 'animate-spin' : ''}`} />
               <span className="hidden lg:inline">Rescan</span>
@@ -1187,6 +1195,10 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
                         musicState={musicState}
                         onPlayTrack={(id) => googleMusicEngine.playTrack(id)}
                         onStartRadio={(id) => googleMusicEngine.startRadio(id)}
+                        mountedLocalPath={mountedLocalPath}
+                        onMountLocalFolder={onMountLocalFolder}
+                        onPickLocalMedia={onPickLocalMedia}
+                        onOpenLocalMountModal={onOpenLocalMountModal}
                       />
                     )}
 

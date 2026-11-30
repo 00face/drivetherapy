@@ -66,6 +66,7 @@ interface LocalFileManagerViewProps {
   externalCategory?: string;
   onExternalCategoryChange?: (c: MediaCategory | 'all' | string) => void;
   targetPath?: string;
+  onPathChange?: (path: string) => void;
 }
 
 export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
@@ -81,6 +82,7 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
   externalCategory,
   onExternalCategoryChange,
   targetPath,
+  onPathChange,
 }) => {
   const { t } = useTranslation();
   const mapOsFileToAsset = (file: OsFileEntry): MediaAsset => ({
@@ -193,6 +195,7 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
         }
 
         setCurrentPath(data.currentPath);
+        onPathChange?.(data.currentPath);
         setPathInput(data.currentPath);
         setParentPath(data.parentPath);
         setBreadcrumbs(data.breadcrumbs || []);

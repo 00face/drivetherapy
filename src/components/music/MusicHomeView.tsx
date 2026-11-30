@@ -12,7 +12,7 @@
  * WCAG AAA compliant with touch targets >= 44x44px and focus rings.
  */
 
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useState, useEffect } from 'react';
 import {
   Play,
   Pause,
@@ -25,6 +25,8 @@ import {
   Heart,
   Sparkles,
   RefreshCw,
+  FolderOpen,
+  FilePlus2,
 } from 'lucide-react';
 import {
   googleMusicEngine,
@@ -37,6 +39,10 @@ interface MusicHomeViewProps {
   musicState: GoogleMusicState;
   onPlayTrack: (trackId: string) => void;
   onStartRadio: (trackId: string) => void;
+  mountedLocalPath?: string;
+  onMountLocalFolder?: () => void;
+  onPickLocalMedia?: () => void;
+  onOpenLocalMountModal?: () => void;
 }
 
 type HomeFilterId = 'all' | 'audio' | 'video' | 'lossless' | 'liked';
@@ -45,7 +51,20 @@ export const MusicHomeView: React.FC<MusicHomeViewProps> = ({
   musicState,
   onPlayTrack,
   onStartRadio,
+  mountedLocalPath,
+  onMountLocalFolder,
+  onPickLocalMedia,
+  onOpenLocalMountModal,
 }) => {
+  const [scanPathInput, setScanPathInput] = useState(
+    () => mountedLocalPath || googleMusicEngine.getLastScannedLocalPath() || ''
+  );
+
+  useEffect(() => {
+    if (mountedLocalPath) {
+      setScanPathInput(mountedLocalPath);
+    }
+  }, [mountedLocalPath]);
   const [activeFilter, setActiveFilter] = useState<HomeFilterId>('all');
   const currentTrackId = musicState.currentTrack?.id;
 
@@ -140,6 +159,67 @@ export const MusicHomeView: React.FC<MusicHomeViewProps> = ({
         })}
       </div>
 
+      {/* 1b. Mounted Local Drive & File Manager Media Finder */}
+      <div
+        className="px-3.5 py-2.5 rounded-2xl border flex flex-wrap items-center gap-2 text-xs"
+        style={{
+          backgroundColor: 'var(--theme-surface-deep, rgba(0,0,0,0.06))',
+          borderColor: 'var(--theme-border)',
+        }}
+      >
+        <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+          <HardDrive className="w-3.5 h-3.5" />
+          <span>Mounted Local Drive:</span>
+        </div>
+        <input
+          type="text"
+          value={scanPathInput}
+          onChange={(e) => setScanPathInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') {
+              void googleMusicEngine.scanLocalDriveMedia(true, scanPathInput || mountedLocalPath);
+            }
+          }}
+          placeholder={mountedLocalPath || 'Default OS Music & Videos (or enter folder path)'}
+          aria-label="Mounted local folder path to scan for media"
+          className="flex-1 min-w-[180px] min-h-[36px] px-2.5 py-1 rounded-xl border text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+          style={{
+            backgroundColor: 'var(--theme-surface)',
+            borderColor: 'var(--theme-border)',
+          }}
+        />
+        <button
+          type="button"
+          onClick={() => void googleMusicEngine.scanLocalDriveMedia(true, scanPathInput || mountedLocalPath)}
+          className="min-h-[36px] px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+        >
+          <RefreshCw className={`w-3.5 h-3.5 ${musicState.libraryStatus.loading ? 'animate-spin' : ''}`} />
+          <span>Scan Mounted Drive</span>
+        </button>
+        {onPickLocalMedia && (
+          <button
+            type="button"
+            onClick={onPickLocalMedia}
+            className="min-h-[36px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            style={{ borderColor: 'var(--theme-border)' }}
+          >
+            <FilePlus2 className="w-3.5 h-3.5 text-sky-500" />
+            <span>Pick Media Files</span>
+          </button>
+        )}
+        {(onOpenLocalMountModal || onMountLocalFolder) && (
+          <button
+            type="button"
+            onClick={() => (onOpenLocalMountModal ? onOpenLocalMountModal() : onMountLocalFolder?.())}
+            className="min-h-[36px] px-3 rounded-xl border text-xs font-semibold flex items-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+            style={{ borderColor: 'var(--theme-border)' }}
+          >
+            <FolderOpen className="w-3.5 h-3.5 text-amber-500" />
+            <span>Browse / Mount Folder</span>
+          </button>
+        )}
+      </div>
+
       {/* 2. Empty State when no Drive or Local tracks are loaded yet */}
       {shelves.length === 0 && (
         <div
@@ -156,7 +236,7 @@ export const MusicHomeView: React.FC<MusicHomeViewProps> = ({
               : 'Ready for Your Google Drive & Local Media'}
           </h3>
           <p className="text-xs opacity-70 max-w-md">
-            Connect Google Drive or scan your OS Music and Videos folders to index MP3, FLAC, WAV, OGG, and video files directly in this player.
+            Connect Google Drive, scan your mounted local drive, or pick MP3, FLAC, WAV, OGG, and video files directly in this player.
           </p>
           <div className="flex items-center gap-2.5 pt-2 flex-wrap justify-center">
             <button
@@ -167,16 +247,26 @@ export const MusicHomeView: React.FC<MusicHomeViewProps> = ({
               <span>Scan Google Drive</span>
             </button>
             <button
-              onClick={() => googleMusicEngine.scanLocalDriveMedia()}
+              onClick={() => void googleMusicEngine.scanLocalDriveMedia(true, scanPathInput || mountedLocalPath)}
               className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-2 shadow-sm"
             >
               <HardDrive className="w-4 h-4" />
-              <span>Scan Local Music & Video Folders</span>
+              <span>Scan Mounted Drive</span>
             </button>
+            {onPickLocalMedia && (
+              <button
+                onClick={onPickLocalMedia}
+                className="px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/10"
+                style={{ borderColor: 'var(--theme-border)' }}
+              >
+                <FilePlus2 className="w-3.5 h-3.5 text-sky-500" />
+                <span>Pick Local Media</span>
+              </button>
+            )}
             <button
               onClick={() => {
-                googleMusicEngine.scanLocalDriveMedia();
-                googleMusicEngine.refreshDriveLibrary(true);
+                void googleMusicEngine.scanLocalDriveMedia(true, scanPathInput || mountedLocalPath);
+                void googleMusicEngine.refreshDriveLibrary(true);
               }}
               className="px-3.5 py-2 rounded-xl border text-xs font-bold flex items-center gap-1.5 hover:bg-black/5 dark:hover:bg-white/10"
               style={{ borderColor: 'var(--theme-border)' }}
