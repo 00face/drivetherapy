@@ -7,6 +7,7 @@
  */
 
 import { ProviderConfig, ProviderKind } from '../types';
+import { isStaticHostedOrigin } from './googleDrive';
 
 export interface UnifiedRequest {
   kind: ProviderKind;
@@ -181,6 +182,13 @@ export async function testProvider(config: ProviderConfig): Promise<{ success: b
     }
 
     if (config.id === 'gemini') {
+      if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+        return {
+          success: false,
+          latencyMs: 0,
+          message: 'Hosted static mode — use Local Web Worker, Puter, AI Horde, or a custom API key',
+        };
+      }
       const res = await fetch('/api/health');
       const data = await res.json();
       const latencyMs = Math.round(performance.now() - startTime);

@@ -12,7 +12,7 @@ import type { MusicTrack } from '../googleMusicEngine';
 import { loadOAuthToken } from '../oauthStorage';
 import { blobRegistry } from '../localFileSystem';
 import { universalMediaPlayer } from '../universalMediaPlayerEngine';
-import { refreshDriveToken } from '../googleDrive';
+import { isStaticHostedOrigin, refreshDriveToken } from '../googleDrive';
 
 export interface PlaybackHandlers {
   onTime: (currentTime: number, duration: number) => void;
@@ -38,6 +38,9 @@ export function resolveTrackUrl(track: MusicTrack | undefined): string | null {
   if (fileId) {
     const token = loadOAuthToken()?.accessToken;
     if (!token) return null;
+    if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+      return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&access_token=${encodeURIComponent(token)}`;
+    }
     return `/api/drive/stream/${encodeURIComponent(fileId)}?access_token=${encodeURIComponent(token)}`;
   }
 
@@ -63,6 +66,9 @@ export function resolveAssetUrl(asset: {
   const fileId = asset.id.replace(/^drive_/, '');
   const token = loadOAuthToken()?.accessToken;
   if (fileId && token && (asset.id.startsWith('drive_') || asset.source === 'cloud')) {
+    if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+      return `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media&access_token=${encodeURIComponent(token)}`;
+    }
     return `/api/drive/stream/${encodeURIComponent(fileId)}?access_token=${encodeURIComponent(token)}`;
   }
   const direct = asset.cloudUrl || asset.path;

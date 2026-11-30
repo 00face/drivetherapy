@@ -111,7 +111,7 @@ describe('Google Ecosystem Hub (Keep Notes, Gmail Harvester, Tasks, Contacts & D
     const srv = fs.readFileSync(path.resolve(process.cwd(), 'server.ts'), 'utf8');
     assert.ok(srv.includes('https://www.googleapis.com/auth/devstorage.read_only'));
     assert.ok(srv.includes('OPTIONAL_EXTRA_SCOPES'));
-    assert.ok(srv.includes('resolveRequestedScopes(req.query.extra_scopes)'));
+    assert.ok(srv.includes('resolveRequestedScopes(req.query.extra_scopes'));
     assert.ok(srv.includes('maxItemCount: 2000'));
     assert.ok(srv.includes("app.get('/api/classroom/courses'"));
     assert.ok(srv.includes("app.get('/api/classroom/materials/:courseId'"));

@@ -780,9 +780,12 @@ export default function App() {
               photoURL: event.data.photoURL,
             });
           } else if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data?.payload?.accessToken) {
-            await handleSyncAuthToken(event.data.payload.accessToken, {
-              ...event.data.payload.user,
-              channels: event.data.payload.channels,
+            const p = event.data.payload;
+            await handleSyncAuthToken(p.accessToken, {
+              displayName: p.user?.displayName || p.name || p.userInfo?.name,
+              email: p.user?.email || p.email || p.userInfo?.email,
+              photoURL: p.user?.photoURL || p.avatarUrl || p.userInfo?.picture,
+              channels: p.channels,
             });
           } else if (event.data?.type === 'DRIVE_AUTH_LOGOUT') {
             setUser(null);
@@ -836,9 +839,12 @@ export default function App() {
             photoURL: event.data.photoURL,
           });
         } else if (event.data?.type === 'GOOGLE_AUTH_SUCCESS' && event.data?.payload?.accessToken) {
-          await handleSyncAuthToken(event.data.payload.accessToken, {
-            ...event.data.payload.user,
-            channels: event.data.payload.channels,
+          const p = event.data.payload;
+          await handleSyncAuthToken(p.accessToken, {
+            displayName: p.user?.displayName || p.name || p.userInfo?.name,
+            email: p.user?.email || p.email || p.userInfo?.email,
+            photoURL: p.user?.photoURL || p.avatarUrl || p.userInfo?.picture,
+            channels: p.channels,
           });
         }
       }

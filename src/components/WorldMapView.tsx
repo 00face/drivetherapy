@@ -33,6 +33,7 @@ import {
   X,
 } from 'lucide-react';
 import { MediaAsset } from '../types';
+import { authorizedDriveFetch, isStaticHostedOrigin } from '../services/googleDrive';
 import { CodexHelpBadge } from './CodexHelpBadge';
 import {
   MAP_PROVIDERS,
@@ -116,10 +117,22 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  // Probe server /api/maps/config on mount for GOOGLE_MAPS_API_KEY
+  // Probe server /api/maps/config on mount for GOOGLE_MAPS_API_KEY (skip on static GitHub Pages)
   useEffect(() => {
     let active = true;
     const isDark = document.documentElement.classList.contains('dark');
+    if (isStaticHostedOrigin()) {
+      setProviderId(
+        resolveDefaultMapProvider({
+          hasGoogleMapsKey: Boolean(googleMapsKey),
+          isDarkMode: isDark,
+          isOffline: typeof navigator !== 'undefined' && navigator.onLine === false,
+        })
+      );
+      return () => {
+        active = false;
+      };
+    }
     fetch('/api/maps/config')
       .then((r) => (r.ok ? r.json() : null))
       .then((cfg) => {
@@ -462,7 +475,9 @@ export const WorldMapView: React.FC<WorldMapViewProps> = ({
         text = await res.text();
       } else if ((asset as any).driveFileId || asset.id.startsWith('drive_')) {
         const id = (asset as any).driveFileId || asset.id.replace(/^drive_/, '');
-        const res = await fetch(`/api/drive/stream/${encodeURIComponent(id)}`);
+        const res = isStaticHostedOrigin()
+          ? await authorizedDriveFetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}?alt=media`)
+          : await fetch(`/api/drive/stream/${encodeURIComponent(id)}`);
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         text = await res.text();
       } else if (asset.cloudUrl || (asset as any).streamUrl || (asset as any).downloadUrl) {

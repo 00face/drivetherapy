@@ -82,7 +82,7 @@ import {
   type WorkspaceUserIdentity,
 } from '../services/geminiWorkspaceContext';
 import { detectGeminiChatIntent } from '../services/geminiIntentRouter';
-import { searchDriveFilesLive } from '../services/googleDrive';
+import { isStaticHostedOrigin, searchDriveFilesLive } from '../services/googleDrive';
 import {
   createGooglePhotosPickerSession,
   pollGooglePhotosPickerSession,
@@ -442,6 +442,7 @@ export const GeminiCopilotDrawer: React.FC<GeminiCopilotDrawerProps> = ({
   // Poll live loopback host OS quick-access / mounted folders when drawer opens
   useEffect(() => {
     if (!isOpen) return;
+    if (typeof window !== 'undefined' && isStaticHostedOrigin()) return;
     let cancelled = false;
     fetch('/api/fs/quick-access')
       .then((res) => (res.ok ? res.json() : null))

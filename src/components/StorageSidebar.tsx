@@ -40,6 +40,7 @@ import {
 import { FolderNode, MediaSource } from '../types';
 import { useTranslation } from '../i18n';
 import { loadSmartCollections, SmartCollection } from '../services/smartCollections';
+import { isStaticHostedOrigin } from '../services/googleDrive';
 
 interface StorageSidebarProps {
   folders: FolderNode[];
@@ -158,6 +159,7 @@ export const StorageSidebar: React.FC<StorageSidebarProps> = ({
   const [osCommonLocations, setOsCommonLocations] = useState<Array<{ id: string; name: string; path: string; icon: string }>>([]);
 
   useEffect(() => {
+    if (typeof window !== 'undefined' && isStaticHostedOrigin()) return;
     fetch('/api/fs/quick-access')
       .then((res) => res.json())
       .then((data) => {

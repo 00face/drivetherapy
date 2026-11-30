@@ -335,17 +335,19 @@ export async function loadAssetContentSample(
   }
 
   const streamUrl = resolveViewableAssetStreamUrl(asset);
+  const isGoogleDriveApi = streamUrl.startsWith('https://www.googleapis.com/drive/v3/files/');
   const canFetchStream =
     streamUrl &&
     (streamUrl.startsWith('/api/fs/stream') ||
       streamUrl.startsWith('/api/drive/stream') ||
+      isGoogleDriveApi ||
       streamUrl.startsWith('blob:') ||
       streamUrl.startsWith('data:'));
 
   if (canFetchStream && typeof fetch === 'function') {
     try {
       const headers: Record<string, string> = {};
-      if (streamUrl.startsWith('/api/')) {
+      if (streamUrl.startsWith('/api/') || isGoogleDriveApi) {
         headers.Range = `bytes=0-${Math.max(1023, maxBytes - 1)}`;
       }
       const res = await fetch(streamUrl, { headers });

@@ -446,6 +446,26 @@ export const fetchLinkedGoogleAccounts = async (
   if (!token || typeof fetch === 'undefined') {
     return { userInfo: {}, channels: [] };
   }
+  if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+    try {
+      const res = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) return { userInfo: {}, channels: [] };
+      const data = await res.json();
+      const email = data.email || '';
+      const name = data.name || email || 'Google User';
+      const picture = data.picture || '';
+      return {
+        userInfo: { email, name, picture },
+        channels: email
+          ? [{ id: `primary_${email}`, name, handle: email, avatarUrl: picture, accountType: 'primary' }]
+          : [],
+      };
+    } catch {
+      return { userInfo: {}, channels: [] };
+    }
+  }
   try {
     const res = await fetch('/api/auth/google/accounts', {
       headers: { Authorization: `Bearer ${token}` },
@@ -496,6 +516,14 @@ export const fetchServerOAuthConfig = async (): Promise<{
   clientId: string | null;
   redirectUri: string;
 }> => {
+  if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+    const baseUrl = `${window.location.origin}${window.location.pathname.startsWith('/drivetherapy/') ? '/drivetherapy' : ''}`;
+    return {
+      hasDirectOAuth: true,
+      clientId: PUBLIC_GOOGLE_CLIENT_ID,
+      redirectUri: `${baseUrl}/oauth-callback.html`,
+    };
+  }
   try {
     const res = await fetch('/api/auth/google/config');
     if (!res.ok) return { hasDirectOAuth: false, clientId: null, redirectUri: '' };

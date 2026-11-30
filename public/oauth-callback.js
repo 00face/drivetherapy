@@ -74,6 +74,11 @@
     email: email,
     name: name,
     avatarUrl: avatarUrl,
+    user: {
+      displayName: name,
+      email: email,
+      photoURL: avatarUrl,
+    },
     userInfo: {
       email: email,
       name: name,

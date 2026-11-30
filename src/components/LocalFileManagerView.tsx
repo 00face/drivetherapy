@@ -49,6 +49,7 @@ import {
   OsQuickAccessLocation,
 } from '../types';
 import { downloadLocalFileViaServer } from '../services/localFileSystem';
+import { isStaticHostedOrigin } from '../services/googleDrive';
 
 interface LocalFileManagerViewProps {
   onOpenInReview?: (assets: MediaAsset[]) => void;
@@ -132,8 +133,13 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
   const [previewFile, setPreviewFile] = useState<OsFileEntry | null>(null);
   const [importingNotice, setImportingNotice] = useState<string | null>(null);
 
-  // Load quick access roots on mount
+  // Load quick access roots on mount (skip on static hosted origin where /api/fs/* is unavailable)
   useEffect(() => {
+    if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+      setIsLoading(false);
+      setError('Host OS filesystem browsing requires running Drive Therapy locally (desktop binary or npm start). On the web app, use "Connect Local Folder" in the left sidebar to mount local folders directly in your browser.');
+      return;
+    }
     fetch('/api/fs/quick-access')
       .then((res) => res.json())
       .then((data) => {
@@ -162,6 +168,11 @@ export const LocalFileManagerView: React.FC<LocalFileManagerViewProps> = ({
   // Fetch directory listing
   const browseDirectory = useCallback(
     async (targetDir: string, pushHistory = true) => {
+      if (typeof window !== 'undefined' && isStaticHostedOrigin()) {
+        setIsLoading(false);
+        setError('Host OS filesystem browsing requires running Drive Therapy locally (desktop binary or npm start). Use "Connect Local Folder" in the sidebar for browser-native folder access.');
+        return;
+      }
       setIsLoading(true);
       setError(null);
       try {
