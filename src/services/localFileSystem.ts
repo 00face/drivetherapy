@@ -629,3 +629,80 @@ export async function dismountMountedDirectory(
   }
 }
 
+/**
+ * Origin Private File System (OPFS) Support
+ * Supported natively in Firefox, Chrome, Edge & Safari for persistent sandboxed local file caching.
+ */
+export function isOpfsSupported(): boolean {
+  return (
+    typeof navigator !== 'undefined' &&
+    Boolean(navigator.storage) &&
+    typeof navigator.storage.getDirectory === 'function'
+  );
+}
+
+const OPFS_DIR_NAME = 'dt_local_vault';
+
+export async function saveFilesToOpfs(files: File[]): Promise<number> {
+  if (!isOpfsSupported() || files.length === 0) return 0;
+  let saved = 0;
+  try {
+    const root = await navigator.storage.getDirectory();
+    const vaultDir = await root.getDirectoryHandle(OPFS_DIR_NAME, { create: true });
+    for (const file of files) {
+      try {
+        // Skip very large files (> 100MB) to preserve browser storage quota
+        if (file.size > 100 * 1024 * 1024) continue;
+        const safeName = file.name.replace(/[/\\]/g, '_');
+        const fileHandle = await vaultDir.getFileHandle(safeName, { create: true });
+        const writable = await fileHandle.createWritable();
+        await writable.write(file);
+        await writable.close();
+        saved++;
+      } catch {
+        // Ignore per-file write errors
+      }
+    }
+  } catch {
+    return 0;
+  }
+  return saved;
+}
+
+export async function loadOpfsWorkspace(): Promise<{
+  folder: FolderNode | null;
+  assets: MediaAsset[];
+}> {
+  if (!isOpfsSupported()) return { folder: null, assets: [] };
+  try {
+    const root = await navigator.storage.getDirectory();
+    const vaultDir = await root.getDirectoryHandle(OPFS_DIR_NAME, { create: false });
+    const assets: MediaAsset[] = [];
+    for await (const entry of (vaultDir as any).values()) {
+      if (entry.kind === 'file') {
+        try {
+          const file: File = await entry.getFile();
+          const rawAsset = mapLocalFileToAsset(file, `/OPFS Vault/${file.name}`);
+          const asset = await enrichAssetWithExif(rawAsset, file);
+          assets.push(asset);
+        } catch {
+          // Ignore unreadable entry
+        }
+      }
+    }
+    if (assets.length === 0) return { folder: null, assets: [] };
+    return {
+      folder: {
+        id: 'local_opfs_vault',
+        name: 'Saved Local Vault (OPFS)',
+        source: 'local',
+        path: '/OPFS Vault',
+        itemCount: assets.length,
+      },
+      assets,
+    };
+  } catch {
+    return { folder: null, assets: [] };
+  }
+}
+

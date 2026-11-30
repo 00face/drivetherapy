@@ -69,6 +69,7 @@ import { googleMusicEngine } from './services/googleMusicEngine';
 import { saveAccountProfile } from './services/multiAccountAuth';
 import {
   openLocalDirectory,
+  isFileSystemAccessSupported,
   openLocalFiles,
   saveFileToOS,
   downloadLocalFileViaServer,
@@ -174,6 +175,7 @@ import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { DestructiveActionDialog } from './components/DestructiveActionDialog';
 import { NotificationCenterDrawer } from './components/NotificationCenterDrawer';
 import { WelcomeSplashScreenModal } from './components/WelcomeSplashScreenModal';
+import { LocalMountModal } from './components/LocalMountModal';
 import { AboutAppModal } from './components/AboutAppModal';
 const GeminiFileInspectorModal = lazy(() => import('./components/GeminiFileInspectorModal').then((m) => ({ default: m.GeminiFileInspectorModal })));
 const NotebookLmExportModal = lazy(() => import('./components/NotebookLmExportModal').then((m) => ({ default: m.NotebookLmExportModal })));
@@ -458,6 +460,7 @@ export default function App() {
   const [isCodexOpen, setIsCodexOpen] = useState(false);
   const [codexTopicId, setCodexTopicId] = useState<CodexTopicId | null>(null);
   const [codexTab, setCodexTab] = useState<HelpTabId | null>(null);
+  const [isLocalMountModalOpen, setIsLocalMountModalOpen] = useState(false);
   const [isGoogleStudioOpen, setIsGoogleStudioOpen] = useState(false);
   const [isGoogleFavoritesOpen, setIsGoogleFavoritesOpen] = useState(false);
   const [isFullDiagnosticOpen, setIsFullDiagnosticOpen] = useState(false);
@@ -1801,17 +1804,8 @@ export default function App() {
     }
   };
 
-  // Mount Local OS Folder using File System Access API with universal fallback
-  const handleImportLocalFolder = async () => {
-    if (typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox')) {
-      setAuthNotice({
-        message:
-          "Firefox security note: Click 'Upload' on the browser prompt to authorize local folder reading (0MB sent to any server).",
-        type: 'info',
-      });
-      setTimeout(() => setAuthNotice(null), 8000);
-    }
-
+  // Direct Folder Picker (File System Access API or browser webkitdirectory fallback)
+  const runDirectDirectoryPicker = async () => {
     try {
       const { folder, assets: importedAssets } = await openLocalDirectory();
       if (!importedAssets || importedAssets.length === 0) {
@@ -1862,6 +1856,15 @@ export default function App() {
       console.warn('Local directory picker note:', err.message);
       setAuthError(err.message || 'Could not mount local folder.');
     }
+  };
+
+  // Mount Local OS Folder: use showDirectoryPicker() directly when supported, else open Firefox-friendly LocalMountModal
+  const handleImportLocalFolder = async () => {
+    if (!isFileSystemAccessSupported()) {
+      setIsLocalMountModalOpen(true);
+      return;
+    }
+    await runDirectDirectoryPicker();
   };
 
   // Import Individual or Multiple Local Media Files
@@ -4361,6 +4364,39 @@ export default function App() {
           setCodexTopicId(null);
           setCodexTab(tab);
           setIsCodexOpen(true);
+        }}
+      />
+
+      {/* Firefox / Non-FSAA Local Mount Modal (Drag & Drop, File API, OPFS Vault) */}
+      <LocalMountModal
+        isOpen={isLocalMountModalOpen}
+        onClose={() => setIsLocalMountModalOpen(false)}
+        onPickFiles={handleImportLocalFiles}
+        onFallbackDirectoryPicker={() => void runDirectDirectoryPicker()}
+        onMountAssets={(mountedFolders, mountedAssets, sourceLabel) => {
+          const { clusteredAssets } = detectAndClusterBursts(mountedAssets);
+          if (mountedFolders.length > 0) {
+            setFolders((prev) => {
+              const ids = new Set(mountedFolders.map((f) => f.id));
+              const updated = [...mountedFolders, ...prev.filter((f) => !ids.has(f.id))];
+              saveFolders(updated);
+              return updated;
+            });
+            setSelectedFolderId(mountedFolders[0].id);
+          }
+          setAssets((prev) => {
+            const combined = [...clusteredAssets, ...prev];
+            if (!selectedAsset && combined.length > 0) {
+              setSelectedAsset(combined[0]);
+            }
+            saveAssets(combined);
+            return combined;
+          });
+          setAuthNotice({
+            message: `Mounted "${sourceLabel}" locally (${mountedAssets.length} items · 0MB uploaded to cloud)`,
+            type: 'success',
+          });
+          setTimeout(() => setAuthNotice(null), 5000);
         }}
       />
 
