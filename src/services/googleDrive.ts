@@ -248,7 +248,99 @@ export const googleDriveSignIn = async (): Promise<{ user: DriveAuthUser; access
   if (!win) {
     throw new Error('Popup window was restricted by your browser. Please allow popups or use the OAuth Setup Wizard.');
   }
-  return null;
+
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    let bc: BroadcastChannel | null = null;
+
+    const cleanup = () => {
+      window.removeEventListener('message', onMessage);
+      window.removeEventListener('storage', onStorage);
+      clearInterval(closeWatcher);
+      clearTimeout(timeoutId);
+      try {
+        bc?.close();
+      } catch {
+        // ignore
+      }
+    };
+
+    const finishWithPayload = (payload: any) => {
+      if (settled || !payload || payload.type !== 'DRIVE_AUTH_SUCCESS' || !payload.token) return;
+      settled = true;
+      cleanup();
+
+      const email = typeof payload.userEmail === 'string' && payload.userEmail ? payload.userEmail : 'drive-user@google.com';
+      const displayName =
+        typeof payload.displayName === 'string' && payload.displayName
+          ? payload.displayName
+          : email.includes('@')
+          ? email.split('@')[0]
+          : 'Google Drive User';
+      const photoURL = typeof payload.photoURL === 'string' ? payload.photoURL : '';
+      const expiresIn = typeof payload.expiresIn === 'number' && payload.expiresIn > 0 ? payload.expiresIn : 3600;
+
+      const record = setDirectAccessToken(payload.token, expiresIn, email);
+      const user: DriveAuthUser = {
+        uid: 'google_drive_connected',
+        email,
+        displayName,
+        photoURL,
+      };
+      resolve({ user, accessToken: record.accessToken, record });
+    };
+
+    const onMessage = (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return;
+      finishWithPayload(event.data);
+    };
+
+    const onStorage = (event: StorageEvent) => {
+      if (event.key !== 'drive_auth_sync' || !event.newValue) return;
+      try {
+        finishWithPayload(JSON.parse(event.newValue));
+      } catch {
+        // ignore malformed storage payload
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    window.addEventListener('storage', onStorage);
+
+    try {
+      if ('BroadcastChannel' in window) {
+        bc = new BroadcastChannel('drive_therapy_auth');
+        bc.onmessage = (event) => finishWithPayload(event.data);
+      }
+    } catch {
+      // ignore BroadcastChannel unavailability
+    }
+
+    const closeWatcher = setInterval(() => {
+      try {
+        if (win.closed && !settled) {
+          // Give BroadcastChannel/storage a brief moment to deliver final payload before rejecting
+          setTimeout(() => {
+            if (!settled) {
+              settled = true;
+              cleanup();
+              reject(new Error('The Google sign-in window was closed before finishing authorization.'));
+            }
+          }, 400);
+        }
+      } catch {
+        // ignore COOP cross-origin access error while popup is on accounts.google.com
+      }
+    }, 500);
+
+    const timeoutId = setTimeout(() => {
+      if (!settled) {
+        settled = true;
+        cleanup();
+        reject(new Error('Google OAuth authorization timed out. Please try again.'));
+      }
+    }, 5 * 60 * 1000);
+  });
 };
 
 // Directly set a Google OAuth Access Token (e.g. from Google OAuth Playground) with persistence
