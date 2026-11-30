@@ -2696,7 +2696,11 @@ async function startServer() {
           } else if (filePath.includes('/characters/') || filePath.includes('/themes/')) {
             res.setHeader('Cache-Control', 'no-cache, must-revalidate');
           } else if (filePath.includes('/assets/')) {
-            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            if (process.env.FRESH_PORT === '1' || process.env.NO_CACHE === '1') {
+              res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+            } else {
+              res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+            }
           }
         },
       })

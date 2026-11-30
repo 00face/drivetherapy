@@ -23,6 +23,8 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   if (event.request.url.includes('/api/')) return;
+  // Never cache local dev/test hosts so fresh builds & ports always load uncached
+  if (self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1') return;
 
   // Network-First with offline shell fallback
   event.respondWith(
