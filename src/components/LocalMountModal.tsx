@@ -24,6 +24,7 @@ import {
   loadOpfsWorkspace,
   parseDroppedItems,
 } from '../services/localFileSystem';
+import { isStaticHostedOrigin } from '../services/googleDrive';
 
 interface LocalMountModalProps {
   isOpen: boolean;
@@ -31,6 +32,7 @@ interface LocalMountModalProps {
   onMountAssets: (folders: FolderNode[], assets: MediaAsset[], sourceLabel: string) => void;
   onPickFiles: () => void;
   onFallbackDirectoryPicker: () => void;
+  onOpenLocalExplorer?: () => void;
 }
 
 export const LocalMountModal: React.FC<LocalMountModalProps> = ({
@@ -39,15 +41,29 @@ export const LocalMountModal: React.FC<LocalMountModalProps> = ({
   onMountAssets,
   onPickFiles,
   onFallbackDirectoryPicker,
+  onOpenLocalExplorer,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
   const [opfsCount, setOpfsCount] = useState<number>(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [osLocations, setOsLocations] = useState<Array<{ id: string; name: string; path: string }>>([]);
+  const [customOsPath, setCustomOsPath] = useState('');
+  const isStaticHost = typeof window !== 'undefined' && isStaticHostedOrigin();
 
   useEffect(() => {
     if (!isOpen) return;
     setErrorMsg(null);
+    if (!isStaticHost) {
+      fetch('/api/fs/quick-access')
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.success && Array.isArray(data.locations)) {
+            setOsLocations(data.locations.filter((l: any) => l?.path && l.id !== 'root'));
+          }
+        })
+        .catch(() => {});
+    }
     if (isOpfsSupported()) {
       loadOpfsWorkspace()
         .then(({ assets }) => setOpfsCount(assets.length))
@@ -58,7 +74,38 @@ export const LocalMountModal: React.FC<LocalMountModalProps> = ({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, isStaticHost]);
+
+  const handleMountHostPath = async (folderPath: string) => {
+    const trimmed = folderPath.trim();
+    if (!trimmed) return;
+    setIsBusy(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch('/api/fs/import-to-catalog', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ folderPath: trimmed, recursive: true }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data?.success) {
+        throw new Error(data?.error || `HTTP ${res.status}`);
+      }
+      const mountedFolder: FolderNode = {
+        id: `os_${data.folderPath}`,
+        name: data.folderName || trimmed,
+        source: 'local',
+        path: data.folderPath,
+        itemCount: Array.isArray(data.assets) ? data.assets.length : 0,
+      };
+      onMountAssets([mountedFolder], data.assets || [], mountedFolder.name);
+      onClose();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to mount host directory.');
+    } finally {
+      setIsBusy(false);
+    }
+  };
 
   if (!isOpen) return null;
 
@@ -148,6 +195,77 @@ export const LocalMountModal: React.FC<LocalMountModalProps> = ({
 
         {/* Body */}
         <div className="p-5 space-y-4 text-xs">
+          {/* Native Host OS Disk Mount (when running locally via npm run rehost / desktop binary) */}
+          {!isStaticHost && osLocations.length > 0 && (
+            <div
+              className="p-4 rounded-2xl border border-[#1074B1]/35 bg-[#1074B1]/10 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-xs font-extrabold text-[#1074B1] dark:text-[#67b7e6]">
+                    Native Host OS Disk Mount (Zero Upload)
+                  </h3>
+                  <p className="text-[11px] opacity-80">
+                    Mount a real local folder directly from your SSD/hard drive into the catalog:
+                  </p>
+                </div>
+                {onOpenLocalExplorer && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onOpenLocalExplorer();
+                    }}
+                    className="px-2.5 py-1.5 rounded-lg bg-[#1074B1] text-white text-[11px] font-bold hover:opacity-90 shrink-0"
+                  >
+                    Browse Disk
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {osLocations.map((loc) => (
+                  <button
+                    key={loc.id}
+                    type="button"
+                    disabled={isBusy}
+                    onClick={() => void handleMountHostPath(loc.path)}
+                    className="min-h-[34px] px-2.5 py-1 rounded-xl border bg-white/80 dark:bg-slate-900/80 hover:border-[#1074B1] font-semibold text-[11px] inline-flex items-center gap-1.5 transition-colors"
+                    style={{ borderColor: 'var(--theme-border)' }}
+                    title={`Mount ${loc.path}`}
+                  >
+                    <FolderOpen className="w-3.5 h-3.5 text-[#1074B1]" />
+                    <span>{loc.name}</span>
+                  </button>
+                ))}
+              </div>
+
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void handleMountHostPath(customOsPath);
+                }}
+                className="flex items-center gap-2"
+              >
+                <input
+                  type="text"
+                  value={customOsPath}
+                  onChange={(e) => setCustomOsPath(e.target.value)}
+                  placeholder="/path/to/local/folder"
+                  className="flex-1 min-h-[36px] px-3 rounded-xl border bg-white/90 dark:bg-slate-900/90 text-xs font-mono"
+                  style={{ borderColor: 'var(--theme-border)' }}
+                />
+                <button
+                  type="submit"
+                  disabled={isBusy || !customOsPath.trim()}
+                  className="min-h-[36px] px-3 rounded-xl bg-[#52B197] text-white text-xs font-bold hover:opacity-90 disabled:opacity-50 shrink-0"
+                >
+                  Mount Path
+                </button>
+              </form>
+            </div>
+          )}
+
           {/* Drag & Drop Folder Zone (Recommended for Firefox — zero "Upload" prompt) */}
           <div
             onDragOver={(e) => {

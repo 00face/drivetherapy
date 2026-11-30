@@ -4373,6 +4373,7 @@ export default function App() {
         onClose={() => setIsLocalMountModalOpen(false)}
         onPickFiles={handleImportLocalFiles}
         onFallbackDirectoryPicker={() => void runDirectDirectoryPicker()}
+        onOpenLocalExplorer={() => setCurrentMode('local-files')}
         onMountAssets={(mountedFolders, mountedAssets, sourceLabel) => {
           const { clusteredAssets } = detectAndClusterBursts(mountedAssets);
           if (mountedFolders.length > 0) {
