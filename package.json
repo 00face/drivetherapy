@@ -24,6 +24,8 @@
     "qa:probe": "tsx scripts/qaProbe.ts",
     "qa:e2e": "node scripts/e2eSmokeProbe.mjs",
     "qa:browser": "node scripts/playwrightSmoke.mjs",
+    "qa:record": "node scripts/recordActionTour.mjs",
+    "qa:record:oauth": "node scripts/recordActionTour.mjs --mode=oauth-demo",
     "qa:release-audit": "node scripts/generateReleaseReadiness.mjs",
     "oauth:import-secret": "node scripts/importOAuthSecret.mjs",
     "gcp:setup": "bash scripts/gcpBootstrap.sh"
@@ -48,6 +50,7 @@
     "@types/react-dom": "^19.3.0",
     "autoprefixer": "^10.4.21",
     "esbuild": "^0.28.0",
+    "playwright": "^1.65.1",
     "tailwindcss": "^4.3.3",
     "tsx": "^4.21.0",
     "typescript": "^7.0.2"

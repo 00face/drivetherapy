@@ -1,6 +1,7 @@
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import { buildHardenedCspHeader } from '../server/security/sessionVault.ts';
+import { STATIC_OAUTH_SCOPES } from '../src/services/googleDrive.ts';
 import { saveOAuthToken, loadOAuthToken, clearOAuthToken } from '../src/services/oauthStorage.ts';
 import { googleMusicEngine } from '../src/services/googleMusicEngine.ts';
 import { drawVisualizerFrame, VISUALIZER_MODES } from '../src/services/visualizerRenderer.ts';
@@ -17,8 +18,12 @@ describe('A++ Security Hardening, OAuth Encryption & Media Player Sync Suite', (
     assert.ok(csp.includes("script-src 'self' 'wasm-unsafe-eval';"), 'script-src must not allow wildcard https:');
     assert.ok(csp.includes("style-src 'self' 'unsafe-inline';"), 'style-src must not allow wildcard https:');
     assert.ok(csp.includes("form-action 'self' https://accounts.google.com;"), 'form-action must restrict to self + Google OAuth');
+    assert.ok(csp.includes('https://photospicker.googleapis.com'), 'connect-src must permit Photos Picker API');
     assert.ok(csp.includes("object-src 'none';"));
     assert.ok(!csp.includes("'unsafe-eval'"));
+    assert.ok(STATIC_OAUTH_SCOPES.includes('https://www.googleapis.com/auth/drive.readonly'));
+    assert.ok(STATIC_OAUTH_SCOPES.includes('https://www.googleapis.com/auth/drive.file'));
+    assert.ok(STATIC_OAUTH_SCOPES.includes('https://www.googleapis.com/auth/photospicker.mediaitems.readonly'));
   });
 
   test('OAuth token storage uses dt_enc_v3 CSPRNG-keyed cipher and rehydrates cleanly', () => {

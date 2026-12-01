@@ -64,3 +64,4 @@ public/llms.txt
 public/llms-full.txt
 *.graphml
 docs/*.graphml
+recordings/

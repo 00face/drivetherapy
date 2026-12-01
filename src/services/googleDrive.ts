@@ -585,6 +585,15 @@ export function isStaticHostedOrigin(hostname: string = window.location.hostname
   );
 }
 
+export const STATIC_OAUTH_SCOPES = [
+  'openid',
+  'https://www.googleapis.com/auth/userinfo.profile',
+  'https://www.googleapis.com/auth/userinfo.email',
+  'https://www.googleapis.com/auth/drive.file',
+  'https://www.googleapis.com/auth/drive.readonly',
+  'https://www.googleapis.com/auth/photospicker.mediaitems.readonly',
+] as const;
+
 export function buildStaticBrowserOAuthUrl(options?: DirectOAuthOptions): string {
   const randomBytes = new Uint8Array(16);
   if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
@@ -599,13 +608,7 @@ export function buildStaticBrowserOAuthUrl(options?: DirectOAuthOptions): string
 
   const baseUrl = `${window.location.origin}${window.location.pathname.startsWith('/drivetherapy/') ? '/drivetherapy' : ''}`;
   const redirectUri = `${baseUrl}/oauth-callback.html`;
-  const scopes = [
-    'openid',
-    'https://www.googleapis.com/auth/userinfo.profile',
-    'https://www.googleapis.com/auth/userinfo.email',
-    'https://www.googleapis.com/auth/drive.readonly',
-    'https://www.googleapis.com/auth/drive.file',
-  ].join(' ');
+  const scopes = STATIC_OAUTH_SCOPES.join(' ');
 
   const params = new URLSearchParams({
     client_id: PUBLIC_GOOGLE_CLIENT_ID,

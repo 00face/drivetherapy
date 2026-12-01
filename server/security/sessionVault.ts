@@ -249,7 +249,7 @@ export function buildHardenedCspHeader(): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https://*.googleusercontent.com https://*.gstatic.com https://coverartarchive.org https://*.tile.openstreetmap.org",
     "media-src 'self' data: blob: https://www.googleapis.com https://*.googleusercontent.com",
-    "connect-src 'self' https://www.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://generativelanguage.googleapis.com https://musicbrainz.org https://coverartarchive.org https://huggingface.co https://cdn-lfs.huggingface.co ws: wss:",
+    "connect-src 'self' https://www.googleapis.com https://photospicker.googleapis.com https://oauth2.googleapis.com https://accounts.google.com https://generativelanguage.googleapis.com https://musicbrainz.org https://coverartarchive.org https://huggingface.co https://cdn-lfs.huggingface.co ws: wss:",
     "form-action 'self' https://accounts.google.com",
     "object-src 'none'",
     "base-uri 'self'",
