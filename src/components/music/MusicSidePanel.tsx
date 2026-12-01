@@ -6,10 +6,11 @@
  */
 
 import React, { useState } from 'react';
-import { Bookmark, Check, Disc3, ListPlus, Radio, Send, X } from 'lucide-react';
+import { Bookmark, Check, ListPlus, Pause, Play, Radio, Send, X } from 'lucide-react';
 import { googleMusicEngine, GoogleMusicState, GoogleMusicSubAccount, MusicPlaylist, MusicTrack } from '../../services/googleMusicEngine';
 import { findActiveLyricIndex } from '../../services/music/musicLyrics';
 import { formatTime } from './musicFormat';
+import { useTranslation } from '../../i18n';
 
 interface MusicSidePanelProps {
   musicState: GoogleMusicState;
@@ -30,6 +31,7 @@ export const MusicSidePanel: React.FC<MusicSidePanelProps> = ({
   setNewNoteText,
   handleAddNote,
 }) => {
+  const { t } = useTranslation();
   const currentTrack: MusicTrack = musicState.currentTrack;
   const [savedQueueNotice, setSavedQueueNotice] = useState(false);
   const [editingLyrics, setEditingLyrics] = useState(false);
@@ -137,37 +139,65 @@ export const MusicSidePanel: React.FC<MusicSidePanelProps> = ({
                         </button>
                       </div>
 
-                      {/* Queue Tracklist */}
+                      {/* Queue Tracklist (Concept Numbered Rows + Circular Play/Pause Orbs) */}
                       <div className="flex-1 overflow-y-auto space-y-1.5 pr-1 min-h-60">
                         {filteredTracks.map((track, qIdx) => {
                           const isCurrent = currentTrack.id === track.id;
+                          const isPlayingCurrent = isCurrent && musicState.isPlaying;
+                          const trackNum = String(qIdx + 1).padStart(2, '0');
                           return (
                             <div
                               key={track.id}
-                              onClick={() => googleMusicEngine.playTrack(track.id)}
-                              className={`p-2.5 rounded-2xl border transition-all flex items-center justify-between cursor-pointer group ${
-                                isCurrent
-                                  ? 'bg-sky-500/15 border-sky-500 text-sky-600 dark:text-sky-300 shadow-xs'
-                                  : 'hover:bg-black/5 dark:hover:bg-white/5 border-transparent'
+                              onClick={() =>
+                                isCurrent ? googleMusicEngine.togglePlay() : googleMusicEngine.playTrack(track.id)
+                              }
+                              className={`min-h-[48px] px-3 py-2 rounded-2xl border transition-all flex items-center justify-between gap-2.5 cursor-pointer group ${
+                                isCurrent ? 'shadow-sm' : 'hover:bg-black/5 dark:hover:bg-white/5 border-transparent'
                               }`}
-                              style={!isCurrent ? { borderColor: 'var(--theme-border)' } : undefined}
+                              style={
+                                isCurrent
+                                  ? {
+                                      backgroundColor: 'color-mix(in srgb, var(--theme-accent, #FF7A2F) 12%, var(--theme-surface))',
+                                      borderColor: 'color-mix(in srgb, var(--theme-accent, #FF7A2F) 45%, transparent)',
+                                    }
+                                  : { borderColor: 'var(--theme-border)' }
+                              }
                             >
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <div className="relative w-10 h-10 rounded-xl overflow-hidden shrink-0 shadow-2xs">
-                                  <img
-                                    src={track.albumArtUrl}
-                                    alt={track.title}
-                                    className="w-full h-full object-cover"
-                                  />
-                                  {isCurrent && musicState.isPlaying && (
-                                    <div className="absolute inset-0 bg-black/50 flex items-center justify-center">
-                                      <Disc3 className="w-4 h-4 text-emerald-400 animate-spin" />
-                                    </div>
+                              <div className="flex items-center gap-2.5 min-w-0 flex-1">
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    if (isCurrent) googleMusicEngine.togglePlay();
+                                    else googleMusicEngine.playTrack(track.id);
+                                  }}
+                                  aria-label={isPlayingCurrent ? `${t('music.pause')} ${track.title}` : `${t('music.play')} ${track.title}`}
+                                  className="min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center shrink-0 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                                  style={{
+                                    backgroundColor: isCurrent ? 'var(--theme-accent, #FF7A2F)' : 'var(--theme-surface-deep, rgba(0,0,0,0.22))',
+                                    borderColor: isCurrent ? 'var(--theme-accent, #FF7A2F)' : 'var(--theme-border)',
+                                    color: isCurrent ? '#FFFFFF' : 'inherit',
+                                    boxShadow: isPlayingCurrent
+                                      ? '0 4px 14px color-mix(in srgb, var(--theme-accent, #FF7A2F) 45%, transparent)'
+                                      : undefined,
+                                  }}
+                                >
+                                  {isPlayingCurrent ? (
+                                    <Pause className="w-3.5 h-3.5 fill-white" />
+                                  ) : (
+                                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                                   )}
-                                </div>
+                                </button>
 
-                                <div className="min-w-0">
-                                  <div className="font-bold text-xs truncate group-hover:text-sky-500 transition-colors">
+                                <span className="text-[11px] font-mono opacity-55 tabular-nums w-5 shrink-0">
+                                  {trackNum}
+                                </span>
+
+                                <div className="min-w-0 flex-1">
+                                  <div
+                                    className="font-bold text-xs truncate transition-colors"
+                                    style={isCurrent ? { color: 'var(--theme-accent, #FF7A2F)' } : undefined}
+                                  >
                                     {track.title}
                                   </div>
                                   <div className="text-[11px] opacity-65 truncate font-medium">
@@ -176,41 +206,44 @@ export const MusicSidePanel: React.FC<MusicSidePanelProps> = ({
                                 </div>
                               </div>
 
-                              <div className="flex items-center gap-1.5 shrink-0">
+                              <div className="flex items-center gap-1 shrink-0">
                                 <button
+                                  type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     googleMusicEngine.playNext(track);
                                   }}
-                                  className="opacity-0 group-hover:opacity-80 hover:opacity-100 p-1 rounded hover:bg-black/10 dark:hover:bg-white/10"
-                                  title="Play Next"
+                                  className="opacity-0 group-hover:opacity-80 hover:opacity-100 min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sky-400"
+                                  title={t('music.playNext')}
+                                  aria-label={`${t('music.playNext')}: ${track.title}`}
                                 >
                                   <ListPlus className="w-3.5 h-3.5 text-sky-500" />
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     googleMusicEngine.startRadio(track.id);
                                   }}
-                                  className="opacity-0 group-hover:opacity-80 hover:opacity-100 p-1 rounded hover:bg-black/10 dark:hover:bg-white/10"
-                                  title="Start Radio"
+                                  className="opacity-0 group-hover:opacity-80 hover:opacity-100 min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                                  title={t('music.startRadio')}
+                                  aria-label={`${t('music.startRadio')}: ${track.title}`}
                                 >
                                   <Radio className="w-3.5 h-3.5 text-emerald-500" />
                                 </button>
                                 <button
+                                  type="button"
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     googleMusicEngine.removeFromQueue(qIdx);
                                   }}
-                                  className="opacity-0 group-hover:opacity-70 hover:opacity-100 p-1 rounded hover:bg-black/10 dark:hover:bg-white/10"
-                                  title="Remove from Queue"
+                                  className="opacity-0 group-hover:opacity-70 hover:opacity-100 min-h-[36px] min-w-[36px] rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+                                  title={t('music.removeFromQueue')}
+                                  aria-label={`${t('music.removeFromQueue')}: ${track.title}`}
                                 >
                                   <X className="w-3 h-3 text-rose-500" />
                                 </button>
-                                <span className="text-[10px] px-1.5 py-0.5 rounded-md font-mono uppercase font-bold opacity-60 border" style={{ borderColor: 'var(--theme-border)' }}>
-                                  {track.format}
-                                </span>
-                                <span className="text-[11px] font-mono opacity-60">
+                                <span className="text-[11px] font-mono opacity-65 tabular-nums pl-1">
                                   {formatTime(track.durationSeconds)}
                                 </span>
                               </div>

@@ -334,24 +334,45 @@ export const MusicLibraryView: React.FC<MusicLibraryViewProps> = ({
                   <div
                     key={track.id}
                     onClick={() => onPlayTrack(track.id)}
-                    className={`group px-3 py-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
-                      isSelectedThis
-                        ? 'bg-sky-500/10 border-sky-500 text-sky-600 dark:text-sky-400'
-                        : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5 hover:border-black/10'
+                    className={`group min-h-[52px] px-3 py-2.5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
+                      isSelectedThis ? 'shadow-sm' : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
                     }`}
+                    style={
+                      isSelectedThis
+                        ? {
+                            backgroundColor: 'color-mix(in srgb, var(--theme-accent, #FF7A2F) 12%, var(--theme-surface))',
+                            borderColor: 'color-mix(in srgb, var(--theme-accent, #FF7A2F) 45%, transparent)',
+                          }
+                        : { borderColor: 'var(--theme-border)' }
+                    }
                   >
-                    <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                      {/* Number or Animated Equalizer */}
-                      <div className="w-6 text-center text-xs font-mono opacity-50 shrink-0">
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {/* Circular Play/Pause Orb */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          if (isSelectedThis) googleMusicEngine.togglePlay();
+                          else onPlayTrack(track.id);
+                        }}
+                        aria-label={isPlayingThis ? `Pause ${track.title}` : `Play ${track.title}`}
+                        className="min-h-[40px] min-w-[40px] rounded-full border flex items-center justify-center shrink-0 transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+                        style={{
+                          backgroundColor: isSelectedThis ? 'var(--theme-accent, #FF7A2F)' : 'var(--theme-surface-deep, rgba(0,0,0,0.22))',
+                          borderColor: isSelectedThis ? 'var(--theme-accent, #FF7A2F)' : 'var(--theme-border)',
+                          color: isSelectedThis ? '#FFFFFF' : 'inherit',
+                        }}
+                      >
                         {isPlayingThis ? (
-                          <div className="flex items-end justify-center gap-0.5 h-3">
-                            <span className="w-0.5 h-3 bg-sky-500 animate-pulse" />
-                            <span className="w-0.5 h-2 bg-sky-500 animate-pulse delay-75" />
-                            <span className="w-0.5 h-3 bg-sky-500 animate-pulse delay-150" />
-                          </div>
+                          <Pause className="w-3.5 h-3.5 fill-white" />
                         ) : (
-                          <span>{idx + 1}</span>
+                          <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
                         )}
+                      </button>
+
+                      {/* Zero-Padded Track Number */}
+                      <div className="w-6 text-center text-xs font-mono opacity-55 tabular-nums shrink-0">
+                        {String(idx + 1).padStart(2, '0')}
                       </div>
 
                       {/* Cover Thumbnail */}
@@ -361,18 +382,14 @@ export const MusicLibraryView: React.FC<MusicLibraryViewProps> = ({
                           alt={track.title}
                           className="w-full h-full object-cover"
                         />
-                        <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          {isPlayingThis ? (
-                            <Pause className="w-4 h-4 fill-white text-white" />
-                          ) : (
-                            <Play className="w-4 h-4 fill-white text-white ml-0.5" />
-                          )}
-                        </div>
                       </div>
 
                       {/* Title & Artist */}
                       <div className="min-w-0 flex-1">
-                        <div className="font-bold text-xs truncate group-hover:text-sky-500 transition-colors">
+                        <div
+                          className="font-bold text-xs truncate transition-colors"
+                          style={isSelectedThis ? { color: 'var(--theme-accent, #FF7A2F)' } : undefined}
+                        >
                           {track.title}
                         </div>
                         <div className="text-[11px] opacity-65 truncate mt-0.5 flex items-center gap-1.5">
@@ -542,8 +559,11 @@ export const MusicLibraryView: React.FC<MusicLibraryViewProps> = ({
                           className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center cursor-pointer"
                           title="Play Album"
                         >
-                          <div className="w-10 h-10 rounded-full bg-white text-black flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-transform">
-                            <Play className="w-4 h-4 fill-black ml-0.5" />
+                          <div
+                            className="w-11 h-11 rounded-full text-white flex items-center justify-center shadow-xl hover:scale-110 active:scale-95 transition-transform"
+                            style={{ backgroundColor: 'var(--theme-accent, #FF7A2F)' }}
+                          >
+                            <Play className="w-4 h-4 fill-white ml-0.5" />
                           </div>
                         </div>
                         {item.trackCount && !isArtist && !isProfile && (
