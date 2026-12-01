@@ -78,6 +78,10 @@ const __dirname = path.dirname(__resolvedFilename);
 
 const app = express();
 const parsedEnvPort = process.env.PORT ? parseInt(process.env.PORT, 10) : NaN;
+const bindHost = process.env.DRIVE_THERAPY_BIND_HOST?.trim() || '0.0.0.0';
+if (!new Set(['0.0.0.0', '127.0.0.1', '::1']).has(bindHost)) {
+  throw new Error('DRIVE_THERAPY_BIND_HOST must be 0.0.0.0, 127.0.0.1, or ::1.');
+}
 let activePort =
   Number.isInteger(parsedEnvPort) && parsedEnvPort > 0 && parsedEnvPort <= 65535
     ? parsedEnvPort
@@ -170,27 +174,35 @@ app.use('/api/gemini', (req: Request, res: Response, next) => {
 // Dynamic Google OAuth Credentials (supports runtime in-app wizard configuration)
 let defaultClientId: string | null = process.env.GOOGLE_CLIENT_ID || null;
 let defaultClientSecret: string | null = process.env.GOOGLE_CLIENT_SECRET || null;
+const registeredRedirectUris: string[] = [];
 
-if (!defaultClientId || !defaultClientSecret) {
-  try {
-    const googleDir = path.resolve(__dirname, 'google');
-    if (fs.existsSync(googleDir)) {
-      const files = fs.readdirSync(googleDir);
-      const secretFile = files.find(f => f.startsWith('client_secret_') && f.endsWith('.json'));
-      if (secretFile) {
-        const secretJson = JSON.parse(fs.readFileSync(path.join(googleDir, secretFile), 'utf-8'));
-        const creds = secretJson.installed || secretJson.web;
-        if (creds?.client_id && !defaultClientId) {
-          defaultClientId = creds.client_id;
-        }
-        if (creds?.client_secret && !defaultClientSecret) {
-          defaultClientSecret = creds.client_secret;
+try {
+  const googleDir = path.resolve(__dirname, 'google');
+  if (fs.existsSync(googleDir)) {
+    const files = fs.readdirSync(googleDir);
+    const secretFile = files.find(
+      (f) => f === 'client_secret.json' || (f.startsWith('client_secret_') && f.endsWith('.json'))
+    );
+    if (secretFile) {
+      const secretJson = JSON.parse(fs.readFileSync(path.join(googleDir, secretFile), 'utf-8'));
+      const creds = secretJson.installed || secretJson.web;
+      if (creds?.client_id && !defaultClientId) {
+        defaultClientId = creds.client_id;
+      }
+      if (creds?.client_secret && !defaultClientSecret) {
+        defaultClientSecret = creds.client_secret;
+      }
+      if (Array.isArray(creds?.redirect_uris)) {
+        for (const uri of creds.redirect_uris) {
+          if (typeof uri === 'string' && !registeredRedirectUris.includes(uri)) {
+            registeredRedirectUris.push(uri);
+          }
         }
       }
     }
-  } catch (err) {
-    console.warn('Google client secret directory read note:', err);
   }
+} catch (err) {
+  console.warn('Google client secret directory read note:', err);
 }
 
 if (!defaultClientId) {
@@ -233,6 +245,7 @@ const isLoopbackRequest = (req: Request): boolean => {
 interface OAuthPendingState {
   codeVerifier: string;
   createdAt: number;
+  redirectUri?: string;
 }
 const pendingOAuthStates = new Map<string, OAuthPendingState>();
 
@@ -253,6 +266,30 @@ const getBaseAppUrl = (req: Request): string => {
   const protocol = req.headers['x-forwarded-proto'] || req.protocol || 'http';
   const host = req.get('host') || `localhost:${activePort}`;
   return `${protocol}://${host}`;
+};
+
+// Resolve OAuth redirect_uri matching registered google/client_secret.json callbacks when available
+const getOAuthRedirectUri = (req: Request): string => {
+  if (process.env.GOOGLE_REDIRECT_URI) {
+    return process.env.GOOGLE_REDIRECT_URI.trim();
+  }
+  const candidate = `${getBaseAppUrl(req)}/api/auth/google/callback`;
+  if (registeredRedirectUris.length === 0 || registeredRedirectUris.includes(candidate)) {
+    return candidate;
+  }
+  const listeningPorts = new Set([activePort, ...activeAliasPorts]);
+  for (const reg of registeredRedirectUris) {
+    try {
+      const u = new URL(reg);
+      const p = parseInt(u.port || (u.protocol === 'https:' ? '443' : '80'), 10);
+      if (u.hostname === 'localhost' && listeningPorts.has(p)) {
+        return reg;
+      }
+    } catch {
+      // ignore invalid URL
+    }
+  }
+  return candidate;
 };
 
 // ----------------------------------------------------
@@ -374,7 +411,7 @@ app.get('/api/auth/google/config', (req: Request, res: Response) => {
   res.json({
     hasDirectOAuth: Boolean(clientId),
     clientId,
-    redirectUri: `${getBaseAppUrl(req)}/api/auth/google/callback`,
+    redirectUri: getOAuthRedirectUri(req),
     scopes: OAUTH_SCOPES,
   });
 });
@@ -431,7 +468,7 @@ app.post('/api/auth/google/configure', async (req: Request, res: Response) => {
       success: true,
       clientId: dynamicGoogleClientId,
       hasSecret: Boolean(dynamicGoogleClientSecret),
-      redirectUri: `${getBaseAppUrl(req)}/api/auth/google/callback`,
+      redirectUri: getOAuthRedirectUri(req),
     });
   } catch (err: any) {
     res.status(500).json({ error: err.message || 'Failed to update OAuth configuration' });
@@ -452,8 +489,7 @@ app.delete('/api/auth/google/configure', (req: Request, res: Response) => {
 // 2a. Synchronous Direct Login Gateway (Redirects directly to Google OAuth, immune to popup blockers)
 app.get('/api/auth/google/login', (req: Request, res: Response) => {
   const clientId = dynamicGoogleClientId || process.env.GOOGLE_CLIENT_ID;
-  const baseAppUrl = getBaseAppUrl(req);
-  const redirectUri = `${baseAppUrl}/api/auth/google/callback`;
+  const redirectUri = getOAuthRedirectUri(req);
 
   const state = crypto.randomBytes(32).toString('hex');
   const codeVerifier = crypto.randomBytes(32).toString('base64url');
@@ -462,6 +498,7 @@ app.get('/api/auth/google/login', (req: Request, res: Response) => {
   pendingOAuthStates.set(state, {
     codeVerifier,
     createdAt: Date.now(),
+    redirectUri,
   });
 
   const promptParam = typeof req.query.prompt === 'string' ? req.query.prompt.trim() : 'select_account consent';
@@ -487,8 +524,7 @@ app.get('/api/auth/google/login', (req: Request, res: Response) => {
 // 2b. Generate Google OAuth 2.0 Authorization URL with PKCE & Anti-CSRF State
 app.get('/api/auth/google/url', (req: Request, res: Response) => {
   const clientId = dynamicGoogleClientId || process.env.GOOGLE_CLIENT_ID;
-  const baseAppUrl = getBaseAppUrl(req);
-  const redirectUri = `${baseAppUrl}/api/auth/google/callback`;
+  const redirectUri = getOAuthRedirectUri(req);
 
   // Generate 256-bit cryptographic state and PKCE verifier/challenge
   const state = crypto.randomBytes(32).toString('hex');
@@ -498,6 +534,7 @@ app.get('/api/auth/google/url', (req: Request, res: Response) => {
   pendingOAuthStates.set(state, {
     codeVerifier,
     createdAt: Date.now(),
+    redirectUri,
   });
 
   const promptParam = typeof req.query.prompt === 'string' ? req.query.prompt.trim() : 'select_account consent';
@@ -563,7 +600,7 @@ app.get('/api/auth/google/callback', async (req: Request, res: Response) => {
 
   const clientId = dynamicGoogleClientId || process.env.GOOGLE_CLIENT_ID;
   const clientSecret = dynamicGoogleClientSecret || process.env.GOOGLE_CLIENT_SECRET;
-  const redirectUri = `${baseAppUrl}/api/auth/google/callback`;
+  const redirectUri = pending.redirectUri || getOAuthRedirectUri(req);
 
   try {
     const tokenParams: Record<string, string> = {
@@ -2722,7 +2759,7 @@ async function listenOnCleanPort(initialPort: number, maxRetries = 25): Promise<
   for (let attempt = 0; attempt < maxRetries; attempt++) {
     try {
       const server = await new Promise<HttpServer>((resolve, reject) => {
-        const instance = app.listen(candidate, '0.0.0.0', () => {
+        const instance = app.listen(candidate, bindHost, () => {
           resolve(instance);
         });
         instance.once('error', (err: NodeJS.ErrnoException) => {
@@ -2839,16 +2876,32 @@ async function startServer() {
   activePort = boundPort;
   boundServers.push(primaryServer);
 
-  // Optional in-process alias ports (replaces external node reverse-proxy scripts when configured)
-  const rawAliasPorts = (process.env.ALIAS_PORTS || '')
-    .split(',')
-    .map((v) => parseInt(v.trim(), 10))
-    .filter((p) => Number.isInteger(p) && p > 0 && p <= 65535 && p !== activePort);
+  // Optional in-process alias ports + registered OAuth localhost callback ports
+  const registeredLocalPorts = registeredRedirectUris
+    .map((uri) => {
+      try {
+        const u = new URL(uri);
+        return u.hostname === 'localhost' ? parseInt(u.port, 10) : NaN;
+      } catch {
+        return NaN;
+      }
+    })
+    .filter((p) => Number.isInteger(p) && p > 0 && p <= 65535);
+
+  const rawAliasPorts = Array.from(
+    new Set([
+      ...(process.env.ALIAS_PORTS || '')
+        .split(',')
+        .map((v) => parseInt(v.trim(), 10))
+        .filter((p) => Number.isInteger(p) && p > 0 && p <= 65535),
+      ...registeredLocalPorts,
+    ])
+  ).filter((p) => p !== activePort);
 
   for (const aliasPort of rawAliasPorts) {
     if (await isPortAvailable(aliasPort)) {
       const aliasServer = await new Promise<HttpServer | null>((resolve) => {
-        const instance = app.listen(aliasPort, '0.0.0.0', () => resolve(instance));
+        const instance = app.listen(aliasPort, bindHost, () => resolve(instance));
         instance.once('error', () => resolve(null));
       });
       if (aliasServer) {
