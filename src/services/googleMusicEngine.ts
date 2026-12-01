@@ -58,7 +58,7 @@ import { ParsedLyricLine, parseLrc, getSavedTrackLyrics, saveTrackLyrics } from 
 import { generateRadioStation, getNextAutoplayRecommendations } from './music/musicRadio';
 import { MediaAsset } from '../types';
 
-export type GoogleMusicViewMode = 'home' | 'explore' | 'library' | 'artist' | 'album' | 'nowplaying';
+export type GoogleMusicViewMode = 'home' | 'explore' | 'library' | 'files' | 'artist' | 'album' | 'nowplaying';
 
 export type MusicFilterCategory =
   | 'all'
@@ -913,6 +913,42 @@ export class GoogleMusicEngine {
     this.accountPlaylistsMap.set(this.activeSubAccountId, list);
     this.emitState();
     return updated;
+  }
+
+  public addTracksToPlaylist(playlistId: string, tracks: MusicTrack[]): MusicPlaylist | null {
+    if (!tracks || tracks.length === 0) return null;
+    let latest: MusicPlaylist | null = null;
+    for (const t of tracks) {
+      const res = addTrackToUserPlaylist(this.activeSubAccountId, playlistId, t);
+      if (res) latest = res;
+    }
+    if (!latest) return null;
+    const list = this.getPlaylists().map((p) => (p.id === playlistId ? latest! : p));
+    this.accountPlaylistsMap.set(this.activeSubAccountId, list);
+    this.emitState();
+    return latest;
+  }
+
+  public registerLocalTracks(tracks: MusicTrack[]): void {
+    if (!tracks || tracks.length === 0) return;
+    this.localTracks = mergeTracks(tracks, this.localTracks);
+    this.applyMergedAccountTracks([]);
+  }
+
+  public appendTracksToQueue(tracks: MusicTrack[]): void {
+    if (!tracks || tracks.length === 0) return;
+    let q = this.getCurrentQueueTracks();
+    for (const t of tracks) {
+      q = appendToQueue(q, t);
+    }
+    this.customQueue = q;
+    this.emitState();
+  }
+
+  public playTracksNow(tracks: MusicTrack[], startIndex: number = 0): void {
+    if (!tracks || tracks.length === 0) return;
+    this.registerLocalTracks(tracks.filter((t) => t.source === 'local'));
+    this.playAlbumTracks(tracks, startIndex, false);
   }
 
   public removeTrackFromPlaylist(playlistId: string, trackId: string): MusicPlaylist | null {

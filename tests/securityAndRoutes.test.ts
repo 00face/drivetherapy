@@ -78,4 +78,45 @@ describe('A++ Security Hardening, OAuth Encryption & Media Player Sync Suite', (
     assert.equal(synced?.title, 'Mounted Track');
     assert.ok(synced?.albumArtUrl.startsWith('/brand/'), 'Default album artwork must use local brand asset');
   });
+
+  test('googleMusicEngine supports files view, batch local playlist creation, and queue append', () => {
+    googleMusicEngine.setActiveView('files');
+    assert.equal(googleMusicEngine.getState().activeView, 'files');
+
+    const localBatch = [
+      {
+        id: 'local_file_1',
+        title: 'Track One',
+        artist: 'Local Artist',
+        album: 'Session Folder',
+        durationSeconds: 120,
+        albumArtUrl: '/brand/lockup-color-dark.svg',
+        genre: 'Local Audio',
+        format: 'flac' as const,
+        source: 'local' as const,
+        localPath: '/home/face/Music/Track One.flac',
+      },
+      {
+        id: 'local_file_2',
+        title: 'Track Two',
+        artist: 'Local Artist',
+        album: 'Session Folder',
+        durationSeconds: 95,
+        albumArtUrl: '/brand/lockup-color-dark.svg',
+        genre: 'Local Audio',
+        format: 'mp3' as const,
+        source: 'local' as const,
+        localPath: '/home/face/Music/Track Two.mp3',
+      },
+    ];
+
+    const pl = googleMusicEngine.createPlaylist('Local Session Mix', 'From local folder', [localBatch[0]]);
+    assert.equal(pl.trackCount, 1);
+    const updated = googleMusicEngine.addTracksToPlaylist(pl.id, [localBatch[1]]);
+    assert.equal(updated?.trackCount, 2);
+
+    googleMusicEngine.playTracksNow(localBatch, 0);
+    assert.equal(googleMusicEngine.getState().currentTrack?.id, 'local_file_1');
+    googleMusicEngine.deletePlaylist(pl.id);
+  });
 });

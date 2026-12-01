@@ -75,6 +75,7 @@ import { MusicSidePanel } from './music/MusicSidePanel';
 import { MusicHomeView } from './music/MusicHomeView';
 import { MusicExploreView } from './music/MusicExploreView';
 import { MusicLibraryView } from './music/MusicLibraryView';
+import { MusicFilesView } from './music/MusicFilesView';
 import { MusicArtistView } from './music/MusicArtistView';
 import { MusicAlbumView } from './music/MusicAlbumView';
 import { formatTime } from './music/musicFormat';
@@ -146,6 +147,8 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
     }
   });
   const [videoFitMode, setVideoFitMode] = useState<'contain' | 'cover'>('contain');
+  const [showSidebarNewPlaylist, setShowSidebarNewPlaylist] = useState(false);
+  const [sidebarPlaylistTitle, setSidebarPlaylistTitle] = useState('');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -635,6 +638,18 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
                 <span className="hidden sm:inline">Explore</span>
               </button>
               <button
+                onClick={() => googleMusicEngine.setActiveView('files')}
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
+                  musicState.activeView === 'files'
+                    ? 'bg-white text-black shadow-xs'
+                    : 'opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'
+                }`}
+                title="Embedded Local Media File Manager & Playlist Builder"
+              >
+                <FolderOpen className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Files</span>
+              </button>
+              <button
                 onClick={() => googleMusicEngine.setActiveView('library')}
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-all ${
                   musicState.activeView === 'library'
@@ -893,7 +908,174 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
 
               {/* Two-Column Stage: Left (Video / Vinyl + Cards Grid) & Right (4-Tab Panel) */}
               <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-                {/* Left Column: Player Stage & Catalog Grid */}
+                {/* Left Sidebar: Media Player Views, Sources & Playlists */}
+                <aside
+                  className="hidden lg:flex w-60 flex-col border-r shrink-0 overflow-y-auto p-3.5 gap-4"
+                  style={{
+                    backgroundColor: 'var(--theme-surface-deep, rgba(0,0,0,0.08))',
+                    borderColor: 'var(--theme-border)',
+                  }}
+                >
+                  <div className="space-y-1">
+                    <div className="px-2 text-[10px] font-bold uppercase tracking-wider opacity-55">
+                      Player
+                    </div>
+                    {[
+                      { id: 'nowplaying' as const, label: 'Now Playing', icon: Disc3 },
+                      { id: 'files' as const, label: 'Files & Folders', icon: FolderOpen },
+                      { id: 'library' as const, label: 'Library', icon: Library },
+                      { id: 'home' as const, label: 'Home', icon: Home },
+                      { id: 'explore' as const, label: 'Explore', icon: Compass },
+                    ].map((nav) => {
+                      const Icon = nav.icon;
+                      const active = musicState.activeView === nav.id;
+                      return (
+                        <button
+                          key={nav.id}
+                          type="button"
+                          onClick={() => googleMusicEngine.setActiveView(nav.id)}
+                          className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors ${
+                            active
+                              ? 'bg-sky-500 text-white shadow-xs'
+                              : 'hover:bg-black/5 dark:hover:bg-white/10 opacity-85 hover:opacity-100'
+                          }`}
+                        >
+                          <Icon className="w-4 h-4 shrink-0" />
+                          <span className="truncate">{nav.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <div className="space-y-1">
+                    <div className="px-2 text-[10px] font-bold uppercase tracking-wider opacity-55">
+                      Sources
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => googleMusicEngine.setMediaSource('all')}
+                      className={`w-full min-h-[40px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
+                        musicState.activeMediaSource === 'all'
+                          ? 'bg-black/10 dark:bg-white/15 font-bold'
+                          : 'opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <Music className="w-3.5 h-3.5 text-sky-500" />
+                      <span>All Media</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => googleMusicEngine.setMediaSource('cloud')}
+                      className={`w-full min-h-[40px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
+                        musicState.activeMediaSource === 'cloud'
+                          ? 'bg-black/10 dark:bg-white/15 font-bold'
+                          : 'opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <Cloud className="w-3.5 h-3.5 text-purple-500" />
+                      <span>Google Drive</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        googleMusicEngine.setMediaSource('local');
+                        googleMusicEngine.setActiveView('files');
+                      }}
+                      className={`w-full min-h-[40px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
+                        musicState.activeMediaSource === 'local'
+                          ? 'bg-black/10 dark:bg-white/15 font-bold'
+                          : 'opacity-75 hover:opacity-100'
+                      }`}
+                    >
+                      <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
+                      <span>Local Files</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-1.5 flex-1 min-h-0 flex flex-col">
+                    <div className="px-2 flex items-center justify-between">
+                      <span className="text-[10px] font-bold uppercase tracking-wider opacity-55">
+                        Playlists
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowSidebarNewPlaylist((v) => !v)}
+                        title="Create New Playlist"
+                        aria-label="Create New Playlist"
+                        className="min-h-[32px] min-w-[32px] rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10"
+                      >
+                        <Plus className="w-3.5 h-3.5 text-sky-500" />
+                      </button>
+                    </div>
+
+                    {showSidebarNewPlaylist && (
+                      <form
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          if (!sidebarPlaylistTitle.trim()) return;
+                          const created = googleMusicEngine.createPlaylist(sidebarPlaylistTitle.trim());
+                          googleMusicEngine.selectPlaylist(created.id);
+                          setSidebarPlaylistTitle('');
+                          setShowSidebarNewPlaylist(false);
+                        }}
+                        className="px-1 space-y-1.5"
+                      >
+                        <input
+                          type="text"
+                          value={sidebarPlaylistTitle}
+                          onChange={(e) => setSidebarPlaylistTitle(e.target.value)}
+                          placeholder="Playlist name…"
+                          aria-label="New playlist name"
+                          className="w-full min-h-[36px] px-2.5 rounded-lg border text-xs"
+                          style={{
+                            backgroundColor: 'var(--theme-surface)',
+                            borderColor: 'var(--theme-border)',
+                          }}
+                        />
+                        <button
+                          type="submit"
+                          className="w-full min-h-[36px] rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold"
+                        >
+                          Create
+                        </button>
+                      </form>
+                    )}
+
+                    <div className="space-y-1 overflow-y-auto flex-1">
+                      {googleMusicEngine
+                        .getPlaylists()
+                        .filter((p) => p.category === 'playlists')
+                        .map((pl) => {
+                          const isSelected = musicState.activePlaylistId === pl.id;
+                          return (
+                            <button
+                              key={pl.id}
+                              type="button"
+                              onClick={() => {
+                                googleMusicEngine.selectPlaylist(pl.id);
+                                googleMusicEngine.setActiveView('nowplaying');
+                              }}
+                              className={`w-full min-h-[40px] px-2.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-colors ${
+                                isSelected
+                                  ? 'bg-sky-500/15 text-sky-500 font-bold'
+                                  : 'hover:bg-black/5 dark:hover:bg-white/10 opacity-85 hover:opacity-100'
+                              }`}
+                            >
+                              <div className="flex items-center gap-2 min-w-0">
+                                <ListMusic className="w-3.5 h-3.5 shrink-0" />
+                                <span className="truncate">{pl.title}</span>
+                              </div>
+                              <span className="text-[10px] opacity-60 tabular-nums shrink-0">
+                                {pl.trackCount}
+                              </span>
+                            </button>
+                          );
+                        })}
+                    </div>
+                  </div>
+                </aside>
+
+                {/* Center Column: Player Stage, File Manager & Catalog Grid */}
                 <div
                   className="flex-1 flex flex-col min-h-0 overflow-y-auto border-b lg:border-b-0 lg:border-r p-5 gap-5"
                   style={{ borderColor: 'var(--theme-border)' }}
@@ -1207,6 +1389,15 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
                         musicState={musicState}
                         onPlayTrack={(id) => googleMusicEngine.playTrack(id)}
                         onStartRadio={(id) => googleMusicEngine.startRadio(id)}
+                      />
+                    )}
+
+                    {musicState.activeView === 'files' && (
+                      <MusicFilesView
+                        musicState={musicState}
+                        mountedLocalPath={mountedLocalPath}
+                        onPickLocalMedia={onPickLocalMedia}
+                        onOpenLocalMountModal={onOpenLocalMountModal}
                       />
                     )}
 

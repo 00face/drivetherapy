@@ -30,6 +30,7 @@ import {
   Radio,
   Clock,
   Shuffle,
+  ListPlus,
 } from 'lucide-react';
 import {
   googleMusicEngine,
@@ -48,8 +49,7 @@ interface MusicLibraryViewProps {
   onSelectPlaylist: (playlistId: string) => void;
 }
 
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80';
+const DEFAULT_COVER = '/brand/lockup-color-dark.svg';
 
 export const MusicLibraryView: React.FC<MusicLibraryViewProps> = ({
   musicState,
@@ -392,14 +392,54 @@ export const MusicLibraryView: React.FC<MusicLibraryViewProps> = ({
                     </div>
 
                     {/* Duration & Actions */}
-                    <div className="flex items-center gap-3 shrink-0 text-xs font-mono opacity-70">
+                    <div
+                      className="flex items-center gap-2 shrink-0 text-xs font-mono opacity-85"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          googleMusicEngine.rateTrack(track.id, track.isLiked ? 'none' : 'up');
-                        }}
-                        className={`p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors ${
-                          track.isLiked ? 'text-sky-500 opacity-100' : 'opacity-40 hover:opacity-100'
+                        type="button"
+                        onClick={() => googleMusicEngine.playNext(track)}
+                        className="min-h-[36px] min-w-[36px] p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors"
+                        title="Play Next in Queue"
+                        aria-label={`Queue ${track.title} next`}
+                      >
+                        <ListPlus className="w-3.5 h-3.5 text-sky-500" />
+                      </button>
+                      {googleMusicEngine.getPlaylists().some(
+                        (p) => p.category === 'playlists' && p.id !== 'pl_drive_all' && p.id !== 'pl_liked_music'
+                      ) && (
+                        <select
+                          defaultValue=""
+                          aria-label={`Add ${track.title} to playlist`}
+                          onChange={(e) => {
+                            if (e.target.value) {
+                              googleMusicEngine.addTrackToPlaylist(e.target.value, track);
+                              e.target.value = '';
+                            }
+                          }}
+                          className="min-h-[36px] max-w-[115px] px-1.5 rounded-lg border text-[10px] font-sans font-semibold bg-transparent"
+                          style={{ borderColor: 'var(--theme-border)' }}
+                        >
+                          <option value="">+ Playlist</option>
+                          {googleMusicEngine
+                            .getPlaylists()
+                            .filter(
+                              (p) =>
+                                p.category === 'playlists' &&
+                                p.id !== 'pl_drive_all' &&
+                                p.id !== 'pl_liked_music'
+                            )
+                            .map((pl) => (
+                              <option key={pl.id} value={pl.id} className="text-black">
+                                {pl.title}
+                              </option>
+                            ))}
+                        </select>
+                      )}
+                      <button
+                        onClick={() => googleMusicEngine.rateTrack(track.id, track.isLiked ? 'none' : 'up')}
+                        className={`min-h-[36px] min-w-[36px] p-1.5 rounded-lg hover:bg-black/10 dark:hover:bg-white/10 transition-colors ${
+                          track.isLiked ? 'text-sky-500 opacity-100' : 'opacity-60 hover:opacity-100'
                         }`}
                         title={track.isLiked ? 'Unlike' : 'Like'}
                       >
