@@ -208,9 +208,7 @@ function mapMediaAssetToMusicTrack(a: MediaAsset): MusicTrack {
     artist,
     album: albumName,
     durationSeconds: 0,
-    albumArtUrl:
-      a.thumbnailUrl ||
-      'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80',
+    albumArtUrl: a.thumbnailUrl || '/brand/lockup-color-dark.svg',
     genre: a.category === 'video' ? 'Local Video' : a.source === 'local' ? 'Local Audio' : 'Drive Audio',
     format,
     isVideo: a.category === 'video',
@@ -308,7 +306,7 @@ export class GoogleMusicEngine {
         id: 'pl_drive_all',
         title: 'Drive & Local Library',
         description: 'All audio and video files discovered across Google Drive and Local Folders.',
-        coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80',
+        coverUrl: '/brand/lockup-color-dark.svg',
         tracks: [],
         category: 'playlists',
         itemType: 'playlist',
@@ -320,7 +318,7 @@ export class GoogleMusicEngine {
         id: 'pl_liked_music',
         title: 'Liked Music',
         description: 'Starred and thumbed-up tracks from Google Drive and Local Files.',
-        coverUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=500&auto=format&fit=crop&q=80',
+        coverUrl: '/brand/lockup-color-dark.svg',
         tracks: [],
         category: 'playlists',
         itemType: 'playlist',
@@ -522,9 +520,7 @@ export class GoogleMusicEngine {
       handle: params.handle?.trim() || `@${username}`,
       roleLabel: params.roleLabel?.trim() || 'Drive Profile',
       accountType: params.accountType || 'workspace_sub',
-      avatarUrl:
-        params.avatarUrl ||
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80',
+      avatarUrl: params.avatarUrl || '/brand/icon-color-midnight.svg',
       primaryUser: this.getActiveSubAccount()?.primaryUser,
     };
 
@@ -618,19 +614,19 @@ export class GoogleMusicEngine {
             maxTracks: 120,
             onBatchEnriched: (enriched) => {
               this.accountDriveTracksMap.set(accId, enriched);
-              void this.syncUserAccountMedia(false);
+              void this.syncUserAccountMedia(false, true);
             },
           });
+        }
+        if (loaded > 0 || this.localTracks.length > 0) {
+          await this.syncUserAccountMedia(false, true);
+        } else {
+          this.emitState();
         }
       } finally {
         const latest = this.accountDriveTracksMap.get(accId) || [];
         this.libraryStatus = { loading: false, count: latest.length + this.localTracks.length };
         this.libraryPromiseMap.delete(accId);
-      }
-      if (loaded > 0 || this.localTracks.length > 0) {
-        await this.syncUserAccountMedia(false);
-      } else {
-        this.emitState();
       }
     })();
 
@@ -670,62 +666,67 @@ export class GoogleMusicEngine {
     this.emitState();
   }
 
-  public async syncUserAccountMedia(force: boolean = false): Promise<void> {
-    if (force) {
-      this.refreshDriveLibrary(true).catch(() => {});
+  private applyMergedAccountTracks(catalogTracks: MusicTrack[]): void {
+    const cachedDriveTracks = this.accountDriveTracksMap.get(this.activeSubAccountId) || [];
+    const ratings = getTrackRatings(this.activeSubAccountId);
+
+    const mergedAll: MusicTrack[] = mergeTracks(
+      cachedDriveTracks,
+      this.syncedCatalogTracks,
+      catalogTracks,
+      this.localTracks
+    ).map((t) => {
+      const r = ratings[t.id];
+      return r ? { ...t, rating: r, isLiked: r === 'up' } : t;
+    });
+
+    const sourceFiltered =
+      this.activeMediaSource === 'cloud'
+        ? mergedAll.filter((t) => t.source !== 'local')
+        : this.activeMediaSource === 'local'
+          ? mergedAll.filter((t) => t.source === 'local')
+          : mergedAll;
+
+    if (sourceFiltered.length > 0 || mergedAll.length > 0) {
+      const userPlaylists = getUserPlaylists(this.activeSubAccountId);
+      const activeAccountPlaylists = buildAllCategoryPlaylists({
+        tracks: sourceFiltered,
+        userPlaylists,
+        accountName: this.getActiveSubAccount()?.name || 'Google Drive User',
+        subAccountProfiles: this.subAccounts.map((s) => ({
+          id: s.id,
+          name: s.name,
+          handle: s.handle,
+          avatarUrl: s.avatarUrl,
+          roleLabel: s.roleLabel,
+        })),
+      });
+
+      this.accountPlaylistsMap.set(this.activeSubAccountId, activeAccountPlaylists);
+      this.accountTracksMap.set(this.activeSubAccountId, sourceFiltered);
     } else {
-      this.refreshDriveLibrary(false).catch(() => {});
+      const userPlaylists = getUserPlaylists(this.activeSubAccountId);
+      this.accountPlaylistsMap.set(this.activeSubAccountId, [...userPlaylists, ...this.playlists]);
+      this.accountTracksMap.set(this.activeSubAccountId, []);
+    }
+    this.emitState();
+  }
+
+  public async syncUserAccountMedia(force: boolean = false, skipRefresh: boolean = false): Promise<void> {
+    if (!skipRefresh) {
+      if (force) {
+        this.refreshDriveLibrary(true).catch(() => {});
+      } else {
+        this.refreshDriveLibrary(false).catch(() => {});
+      }
     }
     try {
       const catalogAssets = await loadAssets();
       const mediaAssets = catalogAssets.filter(
         (a) => a.category === 'audio' || a.category === 'video'
       );
-      const cachedDriveTracks = this.accountDriveTracksMap.get(this.activeSubAccountId) || [];
-      const ratings = getTrackRatings(this.activeSubAccountId);
-
       const catalogTracks: MusicTrack[] = mediaAssets.map(mapMediaAssetToMusicTrack);
-
-      const mergedAll: MusicTrack[] = mergeTracks(
-        cachedDriveTracks,
-        this.syncedCatalogTracks,
-        catalogTracks,
-        this.localTracks
-      ).map((t) => {
-        const r = ratings[t.id];
-        return r ? { ...t, rating: r, isLiked: r === 'up' } : t;
-      });
-
-      const sourceFiltered =
-        this.activeMediaSource === 'cloud'
-          ? mergedAll.filter((t) => t.source !== 'local')
-          : this.activeMediaSource === 'local'
-            ? mergedAll.filter((t) => t.source === 'local')
-            : mergedAll;
-
-      if (sourceFiltered.length > 0 || mergedAll.length > 0) {
-        const userPlaylists = getUserPlaylists(this.activeSubAccountId);
-        const activeAccountPlaylists = buildAllCategoryPlaylists({
-          tracks: sourceFiltered,
-          userPlaylists,
-          accountName: this.getActiveSubAccount()?.name || 'Google Drive User',
-          subAccountProfiles: this.subAccounts.map((s) => ({
-            id: s.id,
-            name: s.name,
-            handle: s.handle,
-            avatarUrl: s.avatarUrl,
-            roleLabel: s.roleLabel,
-          })),
-        });
-
-        this.accountPlaylistsMap.set(this.activeSubAccountId, activeAccountPlaylists);
-        this.accountTracksMap.set(this.activeSubAccountId, sourceFiltered);
-      } else {
-        const userPlaylists = getUserPlaylists(this.activeSubAccountId);
-        this.accountPlaylistsMap.set(this.activeSubAccountId, [...userPlaylists, ...this.playlists]);
-        this.accountTracksMap.set(this.activeSubAccountId, []);
-      }
-      this.emitState();
+      this.applyMergedAccountTracks(catalogTracks);
     } catch (err) {
       console.warn('[GoogleMusicEngine] Note during account media scan:', err);
     }
@@ -760,7 +761,7 @@ export class GoogleMusicEngine {
         artist: 'Google Drive & Local Files',
         album: 'Media Library',
         durationSeconds: 0,
-        albumArtUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=300&auto=format&fit=crop&q=80',
+        albumArtUrl: '/brand/lockup-color-dark.svg',
         genre: 'Ready',
         format: 'mp3',
         source: 'local',
@@ -1003,7 +1004,7 @@ export class GoogleMusicEngine {
     return lines.length > 0 ? parseLrc(lines.join('\n')) : [];
   }
 
-  private getAllTracksFlat(): MusicTrack[] {
+  public getAllTracksFlat(): MusicTrack[] {
     const all = [
       ...(this.accountTracksMap.get(this.activeSubAccountId) || []),
       ...this.getPlaylists().flatMap((p) => p.tracks),
@@ -1085,7 +1086,7 @@ export class GoogleMusicEngine {
     this.syncedCatalogTracks = mediaTracks;
     const localFromCatalog = mediaTracks.filter((t) => t.source === 'local');
     this.localTracks = mergeTracks(localFromCatalog, this.localTracks);
-    void this.syncUserAccountMedia(false);
+    this.applyMergedAccountTracks([]);
   }
 
   public getLastScannedLocalPath(): string | undefined {
@@ -1124,7 +1125,7 @@ export class GoogleMusicEngine {
 
         this.localTracks = mergeTracks(osScanned, syncedLocal, fromCatalog);
         this.lastLocalScanAt = Date.now();
-        await this.syncUserAccountMedia(false);
+        await this.syncUserAccountMedia(false, true);
       } catch (e) {
         console.warn('Local media scan note:', e);
       } finally {
@@ -1238,9 +1239,7 @@ export class GoogleMusicEngine {
       artist,
       album: isVideo ? 'Video Studio' : 'Media Library',
       durationSeconds: asset.duration || 180,
-      albumArtUrl: asset.thumbnailUrl || (isVideo
-        ? 'https://images.unsplash.com/photo-1574717024653-61fd2cf4d44d?w=300&auto=format&fit=crop&q=80'
-        : 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=300&auto=format&fit=crop&q=80'),
+      albumArtUrl: asset.thumbnailUrl || '/brand/lockup-color-dark.svg',
       genre: isVideo ? 'Video Production' : (asset.tags?.[0] || 'Studio Sound'),
       format,
       bpm: 80,

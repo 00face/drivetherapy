@@ -85,10 +85,8 @@ const FORMAT_BY_EXT: Record<string, MusicTrack['format']> = {
   webm: 'webm',
 };
 
-const DEFAULT_COVER =
-  'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=300&auto=format&fit=crop&q=80';
-const DEFAULT_AVATAR =
-  'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=300&auto=format&fit=crop&q=80';
+const DEFAULT_COVER = '/brand/lockup-color-dark.svg';
+const DEFAULT_AVATAR = '/brand/icon-color-midnight.svg';
 
 export function inferFormat(name: string, mimeType = ''): MusicTrack['format'] {
   const ext = (name.split('.').pop() || '').toLowerCase();

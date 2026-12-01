@@ -1864,19 +1864,23 @@ app.get('/api/fs/browse', async (req: Request, res: Response) => {
 
   try {
     const requestedPath = (req.query.path as string) || os.homedir();
-    const cleanPath = requestedPath.startsWith('~')
-      ? path.join(os.homedir(), requestedPath.slice(1))
-      : requestedPath;
-    const targetPath = path.resolve(cleanPath);
-
-    // Guard against null-byte injection
-    if (targetPath.indexOf('\0') !== -1) {
+    if (requestedPath.indexOf('\0') !== -1) {
       res.status(400).json({ error: 'Invalid path' });
       return;
     }
+    const cleanPath = requestedPath.startsWith('~')
+      ? path.join(os.homedir(), requestedPath.slice(1))
+      : requestedPath;
+    const resolvedPath = path.resolve(cleanPath);
 
-    if (!fs.existsSync(targetPath)) {
-      res.status(404).json({ error: `Directory not found: ${targetPath}` });
+    if (!fs.existsSync(resolvedPath)) {
+      res.status(404).json({ error: `Directory not found: ${resolvedPath}` });
+      return;
+    }
+
+    const targetPath = await fs.promises.realpath(resolvedPath);
+    if (targetPath === '/proc' || targetPath.startsWith('/proc/') || targetPath === '/sys' || targetPath.startsWith('/sys/')) {
+      res.status(403).json({ error: 'Access to kernel virtual filesystems is blocked.' });
       return;
     }
 
@@ -1973,14 +1977,20 @@ app.get('/api/fs/stream', async (req: Request, res: Response) => {
 
   try {
     const rawPath = req.query.path as string;
-    if (!rawPath) {
-      res.status(400).json({ error: 'Missing path query parameter' });
+    if (!rawPath || rawPath.indexOf('\0') !== -1) {
+      res.status(400).json({ error: 'Missing or invalid path query parameter' });
       return;
     }
 
-    const filePath = path.resolve(rawPath);
-    if (!fs.existsSync(filePath)) {
+    const resolvedFilePath = path.resolve(rawPath);
+    if (!fs.existsSync(resolvedFilePath)) {
       res.status(404).json({ error: 'File not found' });
+      return;
+    }
+
+    const filePath = await fs.promises.realpath(resolvedFilePath);
+    if (filePath.startsWith('/proc/') || filePath.startsWith('/sys/')) {
+      res.status(403).json({ error: 'Access to kernel virtual filesystems is blocked.' });
       return;
     }
 
@@ -2594,14 +2604,20 @@ app.get('/api/fs/inspect-meta', async (req: Request, res: Response) => {
 
   try {
     const rawPath = req.query.path as string;
-    if (!rawPath) {
-      res.status(400).json({ error: 'Missing path query parameter' });
+    if (!rawPath || rawPath.indexOf('\0') !== -1) {
+      res.status(400).json({ error: 'Missing or invalid path query parameter' });
       return;
     }
 
-    const filePath = path.resolve(rawPath);
-    if (!fs.existsSync(filePath)) {
+    const resolvedFilePath = path.resolve(rawPath);
+    if (!fs.existsSync(resolvedFilePath)) {
       res.status(404).json({ error: 'File not found' });
+      return;
+    }
+
+    const filePath = await fs.promises.realpath(resolvedFilePath);
+    if (filePath.startsWith('/proc/') || filePath.startsWith('/sys/')) {
+      res.status(403).json({ error: 'Access to kernel virtual filesystems is blocked.' });
       return;
     }
 

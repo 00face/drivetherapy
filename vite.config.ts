@@ -51,6 +51,7 @@ export default defineConfig(() => {
               { name: 'vendor-idb', test: /node_modules\/idb\//, priority: 20 },
               { name: 'vendor-ai-wasm', test: /node_modules\/(@huggingface|onnxruntime-web|tesseract\.js)\//, priority: 20 },
               { name: 'i18n-data', test: /src\/(i18n\/locales|data\/fileFormatsDatabase)/, priority: 15 },
+              { name: 'services-core', test: /src\/services\//, priority: 12 },
             ],
           },
         },

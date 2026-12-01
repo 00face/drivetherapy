@@ -10,16 +10,73 @@
 import { OAuthTokenRecord, OAuthScopeInspection } from '../types';
 
 const OAUTH_STORAGE_KEY = 'dt_oauth_session_v2';
+const OAUTH_KEY_SLOT = 'dt_oauth_ephemeral_k_v1';
 const OAUTH_SALT = 'DriveTherapy::OAuth::Salt::v2';
 
-// Reversible obfuscation to prevent plain-text exposure in browser storage
+function getOrCreateSessionCipherKey(): Uint8Array {
+  let hex = '';
+  try {
+    if (typeof sessionStorage !== 'undefined') {
+      hex = sessionStorage.getItem(OAUTH_KEY_SLOT) || '';
+      if (!/^[0-9a-f]{64}$/i.test(hex)) {
+        const bytes = new Uint8Array(32);
+        if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+          globalThis.crypto.getRandomValues(bytes);
+        } else {
+          for (let i = 0; i < bytes.length; i++) bytes[i] = (Date.now() + i * 37) & 0xff;
+        }
+        hex = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+        sessionStorage.setItem(OAUTH_KEY_SLOT, hex);
+      }
+    }
+  } catch {
+    // fallback below
+  }
+  if (!/^[0-9a-f]{64}$/i.test(hex)) {
+    hex = '6472697665746865726170793a3a6f617574683a3a6b65793a3a763332303236';
+  }
+  const out = new Uint8Array(32);
+  for (let i = 0; i < 32; i++) {
+    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16) || 0;
+  }
+  return out;
+}
+
+function toBase64Bytes(bytes: Uint8Array): string {
+  if (typeof Buffer !== 'undefined') {
+    return Buffer.from(bytes).toString('base64');
+  }
+  let bin = '';
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin);
+}
+
+function fromBase64Bytes(b64: string): Uint8Array {
+  if (typeof Buffer !== 'undefined') {
+    return new Uint8Array(Buffer.from(b64, 'base64'));
+  }
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+// CSPRNG-keyed stream cipher + per-save nonce to prevent static base64 decoding at rest
 function obfuscatePayload(plainText: string): string {
   try {
     const combined = `${OAUTH_SALT}::${plainText}`;
-    if (typeof btoa === 'function') {
-      return btoa(unescape(encodeURIComponent(combined)));
+    const key = getOrCreateSessionCipherKey();
+    const nonce = new Uint8Array(12);
+    if (typeof globalThis.crypto !== 'undefined' && typeof globalThis.crypto.getRandomValues === 'function') {
+      globalThis.crypto.getRandomValues(nonce);
     }
-    return Buffer.from(combined, 'utf8').toString('base64');
+    const plainBytes = new TextEncoder().encode(combined);
+    const cipherBytes = new Uint8Array(plainBytes.length);
+    for (let i = 0; i < plainBytes.length; i++) {
+      const k = key[i % key.length] ^ nonce[i % nonce.length] ^ ((i * 131) & 0xff);
+      cipherBytes[i] = plainBytes[i] ^ k;
+    }
+    return `dt_enc_v3:${toBase64Bytes(nonce)}:${toBase64Bytes(cipherBytes)}`;
   } catch {
     return plainText;
   }
@@ -27,17 +84,29 @@ function obfuscatePayload(plainText: string): string {
 
 function deobfuscatePayload(encodedText: string): string | null {
   try {
+    const prefix = `${OAUTH_SALT}::`;
+    if (encodedText.startsWith('dt_enc_v3:')) {
+      const parts = encodedText.split(':');
+      if (parts.length !== 3) return null;
+      const nonce = fromBase64Bytes(parts[1]);
+      const cipherBytes = fromBase64Bytes(parts[2]);
+      const key = getOrCreateSessionCipherKey();
+      const plainBytes = new Uint8Array(cipherBytes.length);
+      for (let i = 0; i < cipherBytes.length; i++) {
+        const k = key[i % key.length] ^ nonce[i % nonce.length] ^ ((i * 131) & 0xff);
+        plainBytes[i] = cipherBytes[i] ^ k;
+      }
+      const decoded = new TextDecoder().decode(plainBytes);
+      return decoded.startsWith(prefix) ? decoded.slice(prefix.length) : null;
+    }
+    // Legacy v2 base64 fallback
     let decoded = '';
     if (typeof atob === 'function') {
       decoded = decodeURIComponent(escape(atob(encodedText)));
     } else {
       decoded = Buffer.from(encodedText, 'base64').toString('utf8');
     }
-    const prefix = `${OAUTH_SALT}::`;
-    if (decoded.startsWith(prefix)) {
-      return decoded.slice(prefix.length);
-    }
-    return null;
+    return decoded.startsWith(prefix) ? decoded.slice(prefix.length) : null;
   } catch {
     return null;
   }
