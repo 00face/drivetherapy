@@ -76,6 +76,8 @@ import { MusicHomeView } from './music/MusicHomeView';
 import { MusicExploreView } from './music/MusicExploreView';
 import { MusicLibraryView } from './music/MusicLibraryView';
 import { MusicFilesView } from './music/MusicFilesView';
+import { BespokeEqPanel } from './music/BespokeEqPanel';
+import { MusicRadialArcNav } from './music/MusicRadialArcNav';
 import { MusicArtistView } from './music/MusicArtistView';
 import { MusicAlbumView } from './music/MusicAlbumView';
 import { formatTime } from './music/musicFormat';
@@ -141,14 +143,12 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
   const [visualizerMode, setVisualizerMode] = useState<VisualizerMode>(() => {
     try {
       const saved = localStorage.getItem('dt_visualizer_mode_v1') as VisualizerMode | null;
-      return saved && VISUALIZER_MODES.some((m) => m.id === saved) ? saved : 'spectrum';
+      return saved && VISUALIZER_MODES.some((m) => m.id === saved) ? saved : 'sound-flower';
     } catch {
-      return 'spectrum';
+      return 'sound-flower';
     }
   });
   const [videoFitMode, setVideoFitMode] = useState<'contain' | 'cover'>('contain');
-  const [showSidebarNewPlaylist, setShowSidebarNewPlaylist] = useState(false);
-  const [sidebarPlaylistTitle, setSidebarPlaylistTitle] = useState('');
 
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
@@ -308,6 +308,10 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
 
     const drawFrame = () => {
       const spectrum = universalMediaPlayer.getFrequencySpectrum();
+      const computedAccent =
+        typeof window !== 'undefined'
+          ? getComputedStyle(document.documentElement).getPropertyValue('--theme-accent').trim() || '#FF7A2F'
+          : '#FF7A2F';
       drawVisualizerFrame(
         ctx,
         canvas.width,
@@ -316,7 +320,8 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
         visualizerMode,
         angle,
         musicState.isPlaying,
-        isCalmMotion()
+        isCalmMotion(),
+        computedAccent
       );
     };
 
@@ -908,172 +913,8 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
 
               {/* Two-Column Stage: Left (Video / Vinyl + Cards Grid) & Right (4-Tab Panel) */}
               <div className="flex-1 flex flex-col lg:flex-row min-h-0 overflow-hidden">
-                {/* Left Sidebar: Media Player Views, Sources & Playlists */}
-                <aside
-                  className="hidden lg:flex w-60 flex-col border-r shrink-0 overflow-y-auto p-3.5 gap-4"
-                  style={{
-                    backgroundColor: 'var(--theme-surface-deep, rgba(0,0,0,0.08))',
-                    borderColor: 'var(--theme-border)',
-                  }}
-                >
-                  <div className="space-y-1">
-                    <div className="px-2 text-[10px] font-bold uppercase tracking-wider opacity-55">
-                      Player
-                    </div>
-                    {[
-                      { id: 'nowplaying' as const, label: 'Now Playing', icon: Disc3 },
-                      { id: 'files' as const, label: 'Files & Folders', icon: FolderOpen },
-                      { id: 'library' as const, label: 'Library', icon: Library },
-                      { id: 'home' as const, label: 'Home', icon: Home },
-                      { id: 'explore' as const, label: 'Explore', icon: Compass },
-                    ].map((nav) => {
-                      const Icon = nav.icon;
-                      const active = musicState.activeView === nav.id;
-                      return (
-                        <button
-                          key={nav.id}
-                          type="button"
-                          onClick={() => googleMusicEngine.setActiveView(nav.id)}
-                          className={`w-full min-h-[44px] px-3 rounded-xl text-xs font-bold flex items-center gap-2.5 transition-colors ${
-                            active
-                              ? 'bg-sky-500 text-white shadow-xs'
-                              : 'hover:bg-black/5 dark:hover:bg-white/10 opacity-85 hover:opacity-100'
-                          }`}
-                        >
-                          <Icon className="w-4 h-4 shrink-0" />
-                          <span className="truncate">{nav.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  <div className="space-y-1">
-                    <div className="px-2 text-[10px] font-bold uppercase tracking-wider opacity-55">
-                      Sources
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => googleMusicEngine.setMediaSource('all')}
-                      className={`w-full min-h-[40px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
-                        musicState.activeMediaSource === 'all'
-                          ? 'bg-black/10 dark:bg-white/15 font-bold'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <Music className="w-3.5 h-3.5 text-sky-500" />
-                      <span>All Media</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => googleMusicEngine.setMediaSource('cloud')}
-                      className={`w-full min-h-[40px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
-                        musicState.activeMediaSource === 'cloud'
-                          ? 'bg-black/10 dark:bg-white/15 font-bold'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <Cloud className="w-3.5 h-3.5 text-purple-500" />
-                      <span>Google Drive</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        googleMusicEngine.setMediaSource('local');
-                        googleMusicEngine.setActiveView('files');
-                      }}
-                      className={`w-full min-h-[40px] px-3 rounded-xl text-xs font-semibold flex items-center gap-2.5 transition-colors ${
-                        musicState.activeMediaSource === 'local'
-                          ? 'bg-black/10 dark:bg-white/15 font-bold'
-                          : 'opacity-75 hover:opacity-100'
-                      }`}
-                    >
-                      <HardDrive className="w-3.5 h-3.5 text-emerald-500" />
-                      <span>Local Files</span>
-                    </button>
-                  </div>
-
-                  <div className="space-y-1.5 flex-1 min-h-0 flex flex-col">
-                    <div className="px-2 flex items-center justify-between">
-                      <span className="text-[10px] font-bold uppercase tracking-wider opacity-55">
-                        Playlists
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setShowSidebarNewPlaylist((v) => !v)}
-                        title="Create New Playlist"
-                        aria-label="Create New Playlist"
-                        className="min-h-[32px] min-w-[32px] rounded-lg flex items-center justify-center hover:bg-black/10 dark:hover:bg-white/10"
-                      >
-                        <Plus className="w-3.5 h-3.5 text-sky-500" />
-                      </button>
-                    </div>
-
-                    {showSidebarNewPlaylist && (
-                      <form
-                        onSubmit={(e) => {
-                          e.preventDefault();
-                          if (!sidebarPlaylistTitle.trim()) return;
-                          const created = googleMusicEngine.createPlaylist(sidebarPlaylistTitle.trim());
-                          googleMusicEngine.selectPlaylist(created.id);
-                          setSidebarPlaylistTitle('');
-                          setShowSidebarNewPlaylist(false);
-                        }}
-                        className="px-1 space-y-1.5"
-                      >
-                        <input
-                          type="text"
-                          value={sidebarPlaylistTitle}
-                          onChange={(e) => setSidebarPlaylistTitle(e.target.value)}
-                          placeholder="Playlist name…"
-                          aria-label="New playlist name"
-                          className="w-full min-h-[36px] px-2.5 rounded-lg border text-xs"
-                          style={{
-                            backgroundColor: 'var(--theme-surface)',
-                            borderColor: 'var(--theme-border)',
-                          }}
-                        />
-                        <button
-                          type="submit"
-                          className="w-full min-h-[36px] rounded-lg bg-sky-500 hover:bg-sky-600 text-white text-xs font-bold"
-                        >
-                          Create
-                        </button>
-                      </form>
-                    )}
-
-                    <div className="space-y-1 overflow-y-auto flex-1">
-                      {googleMusicEngine
-                        .getPlaylists()
-                        .filter((p) => p.category === 'playlists')
-                        .map((pl) => {
-                          const isSelected = musicState.activePlaylistId === pl.id;
-                          return (
-                            <button
-                              key={pl.id}
-                              type="button"
-                              onClick={() => {
-                                googleMusicEngine.selectPlaylist(pl.id);
-                                googleMusicEngine.setActiveView('nowplaying');
-                              }}
-                              className={`w-full min-h-[40px] px-2.5 rounded-xl text-left text-xs flex items-center justify-between gap-2 transition-colors ${
-                                isSelected
-                                  ? 'bg-sky-500/15 text-sky-500 font-bold'
-                                  : 'hover:bg-black/5 dark:hover:bg-white/10 opacity-85 hover:opacity-100'
-                              }`}
-                            >
-                              <div className="flex items-center gap-2 min-w-0">
-                                <ListMusic className="w-3.5 h-3.5 shrink-0" />
-                                <span className="truncate">{pl.title}</span>
-                              </div>
-                              <span className="text-[10px] opacity-60 tabular-nums shrink-0">
-                                {pl.trackCount}
-                              </span>
-                            </button>
-                          );
-                        })}
-                    </div>
-                  </div>
-                </aside>
+                {/* Left Radial Arc Navigation, Quick Spin & Playlists */}
+                <MusicRadialArcNav musicState={musicState} />
 
                 {/* Center Column: Player Stage, File Manager & Catalog Grid */}
                 <div
@@ -1235,32 +1076,68 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
                       )}
                     </div>
                   ) : (
-                    /* Vinyl Mode Stage with Spinning Turntable & Canvas Visualizer */
-                    <div className="w-full flex flex-col items-center justify-center py-4 gap-4">
-                      <div className="relative group my-2">
-                        <div
-                          className={`w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-slate-900 border-4 border-slate-800 shadow-2xl flex items-center justify-center relative overflow-hidden ${
-                            musicState.isPlaying ? 'animate-spin' : ''
-                          }`}
-                          style={{ animationDuration: '6s' }}
-                        >
-                          <div className="absolute inset-2 rounded-full border border-white/5 pointer-events-none" />
-                          <div className="absolute inset-6 rounded-full border border-white/5 pointer-events-none" />
-                          <div className="absolute inset-10 rounded-full border border-white/5 pointer-events-none" />
-                          <img
-                            src={currentTrack.albumArtUrl}
-                            alt={currentTrack.title}
-                            className="w-22 h-22 sm:w-26 sm:h-26 rounded-full object-cover shadow-inner border-2 border-white/30"
-                            crossOrigin="anonymous"
-                          />
-                          <div className="absolute w-4 h-4 rounded-full bg-slate-900 border-2 border-white/40" />
+                    /* Sound Flower Medallion & Visualizer Stage */
+                    <div className="w-full flex flex-col items-center justify-center py-3 gap-4">
+                      {visualizerMode === 'sound-flower' ? (
+                        <div className="relative group my-1 flex flex-col items-center">
+                          <div
+                            className="w-56 h-56 sm:w-64 sm:h-64 rounded-full border-4 shadow-2xl flex items-center justify-center relative overflow-hidden"
+                            style={{
+                              backgroundColor: 'var(--theme-surface-deep, #181C22)',
+                              borderColor: 'var(--theme-border)',
+                              boxShadow: 'inset 0 6px 24px rgba(0,0,0,0.45), 0 14px 36px rgba(0,0,0,0.35)',
+                            }}
+                          >
+                            <canvas
+                              ref={canvasRef}
+                              width={256}
+                              height={256}
+                              className="w-full h-full"
+                            />
+                            <img
+                              src={currentTrack.albumArtUrl}
+                              alt={currentTrack.title}
+                              className="absolute w-10 h-10 rounded-full object-cover border-2 shadow-md pointer-events-none opacity-90"
+                              style={{ borderColor: 'var(--theme-accent, #FF7A2F)' }}
+                              crossOrigin="anonymous"
+                            />
+                          </div>
+                          <div
+                            className="mt-2 px-3 py-0.5 rounded-full text-white text-[10px] font-bold shadow-md uppercase tracking-wider"
+                            style={{ backgroundColor: 'var(--theme-accent, #FF7A2F)' }}
+                          >
+                            {currentTrack.format} • Sound Flower
+                          </div>
                         </div>
-                        <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full bg-sky-600 text-white text-[10px] font-bold shadow-md uppercase tracking-wider">
-                          {currentTrack.format} • Studio Master
+                      ) : (
+                        <div className="relative group my-2">
+                          <div
+                            className={`w-44 h-44 sm:w-52 sm:h-52 rounded-full bg-slate-900 border-4 border-slate-800 shadow-2xl flex items-center justify-center relative overflow-hidden ${
+                              musicState.isPlaying ? 'animate-spin' : ''
+                            }`}
+                            style={{ animationDuration: '6s' }}
+                          >
+                            <div className="absolute inset-2 rounded-full border border-white/5 pointer-events-none" />
+                            <div className="absolute inset-6 rounded-full border border-white/5 pointer-events-none" />
+                            <div className="absolute inset-10 rounded-full border border-white/5 pointer-events-none" />
+                            <img
+                              src={currentTrack.albumArtUrl}
+                              alt={currentTrack.title}
+                              className="w-22 h-22 sm:w-26 sm:h-26 rounded-full object-cover shadow-inner border-2 border-white/30"
+                              crossOrigin="anonymous"
+                            />
+                            <div className="absolute w-4 h-4 rounded-full bg-slate-900 border-2 border-white/40" />
+                          </div>
+                          <div
+                            className="absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-full text-white text-[10px] font-bold shadow-md uppercase tracking-wider"
+                            style={{ backgroundColor: 'var(--theme-accent, #1074B1)' }}
+                          >
+                            {currentTrack.format} • Studio Master
+                          </div>
                         </div>
-                      </div>
+                      )}
 
-                      {/* 5-Mode Visualizer Switcher & Live FFT Canvas */}
+                      {/* 6-Mode Visualizer Switcher & Linear Canvas (for non-medallion modes) */}
                       <div className="w-full max-w-xl space-y-2">
                         <div className="flex flex-wrap items-center justify-center gap-1.5">
                           {VISUALIZER_MODES.map((m) => (
@@ -1270,95 +1147,69 @@ export const GoogleMusicPlayerModal: React.FC<GoogleMusicPlayerModalProps> = ({
                               onClick={() => setVisualizerMode(m.id)}
                               className={`min-h-[44px] px-3 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
                                 visualizerMode === m.id
-                                  ? 'bg-[#1074B1] text-white border-[#1074B1]'
-                                  : 'hover:border-[#1074B1]/60 opacity-80'
+                                  ? 'text-white shadow-xs'
+                                  : 'hover:opacity-100 opacity-80'
                               }`}
-                              style={visualizerMode === m.id ? undefined : { borderColor: 'var(--theme-border)' }}
+                              style={
+                                visualizerMode === m.id
+                                  ? {
+                                      backgroundColor: 'var(--theme-accent, #FF7A2F)',
+                                      borderColor: 'var(--theme-accent, #FF7A2F)',
+                                    }
+                                  : { borderColor: 'var(--theme-border)' }
+                              }
                             >
                               {m.label}
                             </button>
                           ))}
                         </div>
-                        <div
-                          className="w-full h-24 rounded-2xl border p-2.5 flex items-center justify-center bg-black/5 dark:bg-black/30"
-                          style={{ borderColor: 'var(--theme-border)' }}
-                        >
-                          <canvas
-                            ref={canvasRef}
-                            width={520}
-                            height={84}
-                            className="w-full h-full rounded-lg"
-                          />
-                        </div>
+                        {visualizerMode !== 'sound-flower' && (
+                          <div
+                            className="w-full h-24 rounded-2xl border p-2.5 flex items-center justify-center bg-black/5 dark:bg-black/30"
+                            style={{ borderColor: 'var(--theme-border)' }}
+                          >
+                            <canvas
+                              ref={canvasRef}
+                              width={520}
+                              height={84}
+                              className="w-full h-full rounded-lg"
+                            />
+                          </div>
+                        )}
                       </div>
                     </div>
                   )}
 
-                  {/* Parametric Equalizer Dropdown (if toggled) */}
+                  {/* Bespoke 10-Band Studio Equalizer & Speed Controls */}
                   {showEqualizer && (
-                    <div
-                      className="w-full p-3.5 rounded-2xl border bg-black/5 dark:bg-white/5 animate-in fade-in duration-150 space-y-3"
-                      style={{ borderColor: 'var(--theme-border)' }}
-                    >
-                      <div className="flex items-center justify-between text-xs font-bold">
-                        <span className="flex items-center gap-1.5 text-sky-600 dark:text-sky-400">
-                          <Sliders className="w-3.5 h-3.5" />
-                          <span>3-Band Studio Equalizer (Web Audio API)</span>
-                        </span>
-                        <span className="text-[10px] opacity-60">Low • Mid • High</span>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-3 text-center">
-                        <div>
-                          <div className="text-[10px] font-bold opacity-70">Bass (100Hz)</div>
-                          <input
-                            type="range"
-                            min="-12"
-                            max="12"
-                            value={bass}
-                            onChange={(e) => handleEqChange('bass', parseFloat(e.target.value))}
-                            className="w-full accent-sky-500 mt-1"
-                          />
-                          <div className="text-[10px] font-mono">{bass > 0 ? `+${bass}` : bass} dB</div>
-                        </div>
-                        <div>
-                          <div className="text-[10px] font-bold opacity-70">Mid (1kHz)</div>
-                          <input
-                            type="range"
-                            min="-12"
-                            max="12"
-                            value={mid}
-                            onChange={(e) => handleEqChange('mid', parseFloat(e.target.value))}
-                            className="w-full accent-emerald-500 mt-1"
-                          />
-                          <div className="text-[10px] font-mono">{mid > 0 ? `+${mid}` : mid} dB</div>
-                        </div>
-                        <div>
-                          <div className="text-[10px] font-bold opacity-70">Treble (4kHz)</div>
-                          <input
-                            type="range"
-                            min="-12"
-                            max="12"
-                            value={treble}
-                            onChange={(e) => handleEqChange('treble', parseFloat(e.target.value))}
-                            className="w-full accent-amber-500 mt-1"
-                          />
-                          <div className="text-[10px] font-mono">{treble > 0 ? `+${treble}` : treble} dB</div>
-                        </div>
-                      </div>
-
-                      <div className="pt-2 border-t flex items-center justify-between text-[11px]" style={{ borderColor: 'var(--theme-border)' }}>
-                        <span className="font-bold opacity-70">Playback Speed</span>
+                    <div className="w-full space-y-2.5">
+                      <BespokeEqPanel />
+                      <div
+                        className="px-4 py-2.5 rounded-2xl border flex items-center justify-between text-[11px]"
+                        style={{
+                          backgroundColor: 'var(--theme-surface-deep, rgba(0,0,0,0.06))',
+                          borderColor: 'var(--theme-border)',
+                        }}
+                      >
+                        <span className="font-bold opacity-75">Playback Speed</span>
                         <div className="flex items-center gap-1">
                           {[0.75, 1.0, 1.25, 1.5, 2.0].map((s) => (
                             <button
                               key={s}
                               onClick={() => handleSpeedChange(s)}
-                              className={`px-2 py-0.5 rounded-lg text-[10px] font-bold border ${
+                              className={`min-h-[36px] px-2.5 rounded-lg text-[10px] font-bold border ${
                                 playbackSpeed === s
-                                  ? 'bg-sky-500 text-white border-sky-500'
+                                  ? 'text-white'
                                   : 'border-transparent opacity-70 hover:opacity-100 hover:bg-black/5 dark:hover:bg-white/10'
                               }`}
+                              style={
+                                playbackSpeed === s
+                                  ? {
+                                      backgroundColor: 'var(--theme-accent, #FF7A2F)',
+                                      borderColor: 'var(--theme-accent, #FF7A2F)',
+                                    }
+                                  : undefined
+                              }
                             >
                               {s}x
                             </button>

@@ -16,6 +16,24 @@ export type AudioFormat = 'flac' | 'ogg' | 'wav' | 'mp3' | 'aac' | 'webm' | 'unk
 export type VideoFormat = 'mp4' | 'webm' | 'mov' | 'ogg' | 'unknown';
 export type MediaType = 'audio' | 'video' | 'unknown';
 
+export const EQ_BAND_FREQUENCIES = [32, 64, 125, 250, 500, 1000, 2000, 4000, 8000, 16000] as const;
+
+export interface EqPreset {
+  id: string;
+  label: string;
+  preampDb: number;
+  bands: number[];
+}
+
+export const EQ_PRESETS: EqPreset[] = [
+  { id: 'flat', label: 'Studio Flat', preampDb: 0, bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
+  { id: 'warm-vinyl', label: 'Warm Vinyl', preampDb: 0.5, bands: [3.5, 2.5, 1.5, 0.5, 0, -0.5, -1, 0.5, 1.5, 2] },
+  { id: 'deep-bass', label: 'Deep Bass', preampDb: -1, bands: [6, 5, 3.5, 1.5, 0, 0, 0.5, 1, 1.5, 1] },
+  { id: 'vocal-clarity', label: 'Vocal Clarity', preampDb: 0, bands: [-2, -1.5, -0.5, 1, 2.5, 4, 3.5, 2, 1, 0] },
+  { id: 'sound-flower', label: 'Sound Flower', preampDb: 0.5, bands: [3, 2, 1, -0.5, 1, 2, 2.5, 3.5, 4, 3] },
+  { id: 'late-night', label: 'Late Night', preampDb: 1, bands: [2, 1.5, 0.5, 0, 0.5, 1, 0.5, -1, -2, -2.5] },
+];
+
 export interface ParsedMediaMetadata {
   format: AudioFormat | VideoFormat;
   mediaType: MediaType;
@@ -60,6 +78,11 @@ export class UniversalMediaPlayerEngine {
   private bassFilter: BiquadFilterNode | null = null;
   private midFilter: BiquadFilterNode | null = null;
   private trebleFilter: BiquadFilterNode | null = null;
+  private preampGainNode: GainNode | null = null;
+  private bandFilters: BiquadFilterNode[] = [];
+  private eqBandsDb: number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  private eqPreampDb = 0;
+  private eqBypassed = false;
   private analyserNode: AnalyserNode | null = null;
 
   private state: PlayerState = {
@@ -128,6 +151,19 @@ export class UniversalMediaPlayerEngine {
     this.trebleFilter.type = 'highshelf';
     this.trebleFilter.frequency.value = 4000; // 4 kHz
 
+    // Bespoke Preamp + 10-Band Parametric/Graphic Equalizer
+    this.preampGainNode = this.audioCtx.createGain();
+    this.preampGainNode.gain.value = this.eqBypassed ? 1 : Math.pow(10, this.eqPreampDb / 20);
+
+    this.bandFilters = EQ_BAND_FREQUENCIES.map((freq, idx) => {
+      const f = this.audioCtx!.createBiquadFilter();
+      f.type = idx === 0 ? 'lowshelf' : idx === EQ_BAND_FREQUENCIES.length - 1 ? 'highshelf' : 'peaking';
+      f.frequency.value = freq;
+      f.Q.value = 1.4;
+      f.gain.value = this.eqBypassed ? 0 : (this.eqBandsDb[idx] || 0);
+      return f;
+    });
+
     // Gain Booster (up to 150%)
     this.gainNode = this.audioCtx.createGain();
     this.gainNode.gain.value = this.state.volume;
@@ -137,10 +173,16 @@ export class UniversalMediaPlayerEngine {
     this.analyserNode.fftSize = 256;
     this.analyserNode.smoothingTimeConstant = 0.8;
 
-    // Chain: Source -> Bass -> Mid -> Treble -> Gain -> Analyser -> Output
+    // Chain: Source -> 3-Band -> Preamp -> 10-Band -> Gain -> Analyser -> Output
     this.bassFilter.connect(this.midFilter);
     this.midFilter.connect(this.trebleFilter);
-    this.trebleFilter.connect(this.gainNode);
+    this.trebleFilter.connect(this.preampGainNode);
+    let prevNode: AudioNode = this.preampGainNode;
+    for (const bandNode of this.bandFilters) {
+      prevNode.connect(bandNode);
+      prevNode = bandNode;
+    }
+    prevNode.connect(this.gainNode);
     this.gainNode.connect(this.analyserNode);
     this.analyserNode.connect(this.audioCtx.destination);
     return true;
@@ -431,6 +473,29 @@ export class UniversalMediaPlayerEngine {
     if (this.bassFilter) this.bassFilter.gain.value = bassDb;
     if (this.midFilter) this.midFilter.gain.value = midDb;
     if (this.trebleFilter) this.trebleFilter.gain.value = trebleDb;
+  }
+
+  public setBandEq(bands: number[], preampDb = 0, bypassed = false): void {
+    this.eqBandsDb = EQ_BAND_FREQUENCIES.map((_, idx) =>
+      Math.max(-12, Math.min(12, Number(bands[idx] ?? 0)))
+    );
+    this.eqPreampDb = Math.max(-12, Math.min(12, Number(preampDb) || 0));
+    this.eqBypassed = Boolean(bypassed);
+
+    if (this.preampGainNode) {
+      this.preampGainNode.gain.value = this.eqBypassed ? 1 : Math.pow(10, this.eqPreampDb / 20);
+    }
+    this.bandFilters.forEach((filter, idx) => {
+      filter.gain.value = this.eqBypassed ? 0 : (this.eqBandsDb[idx] || 0);
+    });
+  }
+
+  public getBandEq(): { bands: number[]; preampDb: number; bypassed: boolean } {
+    return {
+      bands: [...this.eqBandsDb],
+      preampDb: this.eqPreampDb,
+      bypassed: this.eqBypassed,
+    };
   }
 
   // --- A-B Looper Controls ---

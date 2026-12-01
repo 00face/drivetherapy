@@ -165,7 +165,11 @@ export const MusicTransportBar: React.FC<MusicTransportBarProps> = ({
 
               <button
                 onClick={() => googleMusicEngine.togglePlay()}
-                className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-[#1074B1] to-[#52B197] hover:opacity-95 text-white flex items-center justify-center shadow-md transition-transform active:scale-95"
+                className="w-11 h-11 rounded-full hover:opacity-95 text-white flex items-center justify-center shadow-lg transition-transform active:scale-95"
+                style={{
+                  backgroundColor: 'var(--theme-accent, #FF7A2F)',
+                  boxShadow: '0 6px 20px color-mix(in srgb, var(--theme-accent, #FF7A2F) 45%, transparent)',
+                }}
                 title={musicState.isPlaying ? 'Pause' : 'Play'}
               >
                 {musicState.isPlaying ? (
@@ -208,7 +212,8 @@ export const MusicTransportBar: React.FC<MusicTransportBarProps> = ({
                 max={musicState.duration || 180}
                 value={musicState.currentTime}
                 onChange={(e) => googleMusicEngine.seek(parseFloat(e.target.value))}
-                className="flex-1 h-1 accent-sky-500 cursor-pointer"
+                className="flex-1 h-1.5 cursor-pointer"
+                style={{ accentColor: 'var(--theme-accent, #FF7A2F)' }}
               />
               <span>{formatTime(musicState.duration)}</span>
             </div>

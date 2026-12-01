@@ -6,9 +6,10 @@
  * Pure Canvas 2D renderer supporting Spectrum, Radial, Waveform, Mirror, and Ambient modes.
  */
 
-export type VisualizerMode = 'spectrum' | 'radial' | 'waveform' | 'mirror' | 'ambient';
+export type VisualizerMode = 'sound-flower' | 'spectrum' | 'radial' | 'waveform' | 'mirror' | 'ambient';
 
 export const VISUALIZER_MODES: Array<{ id: VisualizerMode; label: string }> = [
+  { id: 'sound-flower', label: 'Sound Flower' },
   { id: 'spectrum', label: 'Spectrum' },
   { id: 'radial', label: 'Radial' },
   { id: 'waveform', label: 'Waveform' },
@@ -58,9 +59,89 @@ export function drawVisualizerFrame(
   mode: VisualizerMode,
   phase: number,
   isPlaying: boolean,
-  calmMotion: boolean
+  calmMotion: boolean,
+  accentHex = '#FF7A2F'
 ): void {
   ctx.clearRect(0, 0, width, height);
+
+  if (mode === 'sound-flower') {
+    const cx = width / 2;
+    const cy = height / 2;
+    const maxR = Math.max(18, Math.min(width, height) * 0.44);
+    const outerPetals = 12;
+    const innerPetals = 8;
+    const rot = calmMotion ? 0 : phase * 0.14;
+
+    let lowEnergy = 0;
+    for (let i = 0; i < 8; i++) lowEnergy += sampleValue(spectrum, i, phase, isPlaying, calmMotion);
+    const bassNorm = lowEnergy / (8 * 255);
+
+    // Outer ambient bloom ring
+    const auraGrad = ctx.createLinearGradient(cx - maxR, cy - maxR, cx + maxR, cy + maxR);
+    auraGrad.addColorStop(0, accentHex);
+    auraGrad.addColorStop(0.5, '#FF9E2C');
+    auraGrad.addColorStop(1, '#F472B6');
+
+    for (let p = 0; p < outerPetals; p++) {
+      const val = sampleValue(spectrum, p * 3, phase, isPlaying, calmMotion);
+      const petalLen = maxR * (0.48 + (val / 255) * 0.48);
+      const baseAngle = (p / outerPetals) * Math.PI * 2 + rot;
+      const spread = (Math.PI / outerPetals) * 0.82;
+      const steps = 10;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const a = baseAngle - spread + t * spread * 2;
+        const envelope = Math.sin(t * Math.PI);
+        const r = Math.max(4, petalLen * Math.pow(envelope, 0.72));
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.lineTo(cx, cy);
+      ctx.fillStyle = p % 2 === 0 ? 'rgba(255, 138, 61, 0.24)' : 'rgba(244, 114, 182, 0.18)';
+      ctx.fill();
+      ctx.strokeStyle = auraGrad;
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+    }
+
+    // Inner resonance petals
+    for (let p = 0; p < innerPetals; p++) {
+      const val = sampleValue(spectrum, 16 + p * 3, phase, isPlaying, calmMotion);
+      const petalLen = maxR * (0.3 + (val / 255) * 0.34);
+      const baseAngle = (p / innerPetals) * Math.PI * 2 - rot * 1.3;
+      const spread = (Math.PI / innerPetals) * 0.75;
+      const steps = 8;
+
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      for (let s = 0; s <= steps; s++) {
+        const t = s / steps;
+        const a = baseAngle - spread + t * spread * 2;
+        const envelope = Math.sin(t * Math.PI);
+        const r = Math.max(3, petalLen * envelope);
+        ctx.lineTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r);
+      }
+      ctx.lineTo(cx, cy);
+      ctx.fillStyle = 'rgba(255, 203, 93, 0.28)';
+      ctx.fill();
+      ctx.strokeStyle = '#FFCB5D';
+      ctx.lineWidth = 1.25;
+      ctx.stroke();
+    }
+
+    // Luminous pistil core
+    const coreR = Math.max(5, maxR * (0.14 + bassNorm * 0.08));
+    ctx.beginPath();
+    ctx.arc(cx, cy, coreR, 0, Math.PI * 2);
+    ctx.fillStyle = accentHex;
+    ctx.fill();
+    ctx.strokeStyle = '#FFCB5D';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    return;
+  }
 
   if (mode === 'radial') {
     const cx = width / 2;

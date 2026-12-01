@@ -3,6 +3,12 @@ import assert from 'node:assert/strict';
 import { buildHardenedCspHeader } from '../server/security/sessionVault.ts';
 import { saveOAuthToken, loadOAuthToken, clearOAuthToken } from '../src/services/oauthStorage.ts';
 import { googleMusicEngine } from '../src/services/googleMusicEngine.ts';
+import { drawVisualizerFrame, VISUALIZER_MODES } from '../src/services/visualizerRenderer.ts';
+import {
+  universalMediaPlayer,
+  EQ_BAND_FREQUENCIES,
+  EQ_PRESETS,
+} from '../src/services/universalMediaPlayerEngine.ts';
 import type { MediaAsset, OAuthTokenRecord } from '../src/types/index.ts';
 
 describe('A++ Security Hardening, OAuth Encryption & Media Player Sync Suite', () => {
@@ -118,5 +124,46 @@ describe('A++ Security Hardening, OAuth Encryption & Media Player Sync Suite', (
     googleMusicEngine.playTracksNow(localBatch, 0);
     assert.equal(googleMusicEngine.getState().currentTrack?.id, 'local_file_1');
     googleMusicEngine.deletePlaylist(pl.id);
+  });
+
+  test('Sound Flower visualizer mode and Bespoke 10-Band EQ presets work cleanly', () => {
+    assert.ok(VISUALIZER_MODES.some((m) => m.id === 'sound-flower'));
+    assert.equal(EQ_BAND_FREQUENCIES.length, 10);
+    assert.ok(EQ_PRESETS.some((p) => p.id === 'sound-flower' && p.bands.length === 10));
+
+    let drawOps = 0;
+    const mockCtx = {
+      clearRect: () => {},
+      fillRect: () => { drawOps++; },
+      beginPath: () => { drawOps++; },
+      moveTo: () => {},
+      lineTo: () => { drawOps++; },
+      arc: () => { drawOps++; },
+      stroke: () => { drawOps++; },
+      fill: () => { drawOps++; },
+      createLinearGradient: () => ({ addColorStop: () => {} }),
+      fillStyle: '',
+      strokeStyle: '',
+      lineWidth: 1,
+    };
+
+    drawVisualizerFrame(
+      mockCtx,
+      256,
+      256,
+      new Uint8Array(64).fill(180),
+      'sound-flower',
+      0.5,
+      true,
+      false,
+      '#FF7A2F'
+    );
+    assert.ok(drawOps > 40, 'Sound Flower renderer must draw outer and inner harmonic petals');
+
+    universalMediaPlayer.setBandEq([20, -20, 3, 1, 0, 2, 4, 5, 3, 1], 15, false);
+    const eq = universalMediaPlayer.getBandEq();
+    assert.equal(eq.bands[0], 12, 'Bands must clamp to +12 dB max');
+    assert.equal(eq.bands[1], -12, 'Bands must clamp to -12 dB min');
+    assert.equal(eq.preampDb, 12, 'Preamp must clamp to +12 dB max');
   });
 });

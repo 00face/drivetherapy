@@ -24,7 +24,7 @@ describe('Media Player Visualizers, Interactive Tour, D-Pad & Adaptive Display P
     assert.equal(largeProfile.displayTier, 'large-format');
   });
 
-  it('renders all 5 FFT visualizer modes cleanly without throwing', () => {
+  it('renders all 6 FFT visualizer modes cleanly without throwing', () => {
     const calls: string[] = [];
     const mockCtx = {
       fillStyle: '',
@@ -41,7 +41,7 @@ describe('Media Player Visualizers, Interactive Tour, D-Pad & Adaptive Display P
       createLinearGradient: () => ({ addColorStop: () => {} }),
     };
     const spectrum = new Uint8Array(64).fill(128);
-    assert.equal(VISUALIZER_MODES.length, 5);
+    assert.equal(VISUALIZER_MODES.length, 6);
     for (const m of VISUALIZER_MODES) {
       drawVisualizerFrame(mockCtx, 520, 84, spectrum, m.id, 0.5, true, false);
     }
