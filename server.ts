@@ -120,11 +120,15 @@ app.use((req: Request, res: Response, next) => {
   const origSend = res.send.bind(res);
   res.send = ((body?: any) => {
     if (res.headersSent || body == null) return origSend(body);
-    const contentType = String(res.getHeader('content-type') || '');
+    let contentType = String(res.getHeader('content-type') || '');
+    if (!contentType && typeof body === 'string') {
+      contentType = /^\s*</.test(body) ? 'text/html; charset=utf-8' : 'text/plain; charset=utf-8';
+      res.setHeader('Content-Type', contentType);
+    }
     const isCompressible =
       typeof body === 'string' ||
-      Buffer.isBuffer(body) &&
-        /json|text|javascript|xml|svg|css|html/i.test(contentType);
+      (Buffer.isBuffer(body) &&
+        /json|text|javascript|xml|svg|css|html/i.test(contentType));
     const buf = typeof body === 'string' ? Buffer.from(body) : Buffer.isBuffer(body) ? body : null;
     if (!isCompressible || !buf || buf.length < 1024) {
       return origSend(body);
@@ -676,6 +680,7 @@ app.get('/api/auth/google/callback', async (req: Request, res: Response) => {
 
     // Return CSP-strict HTML page using external /auth-bridge.js (zero inline executable JS!)
     const safeJsonForScript = JSON.stringify(tokenPayload).replace(/</g, '\\u003c');
+    res.setHeader('Content-Type', 'text/html; charset=utf-8');
     res.send(`
       <!DOCTYPE html>
       <html>
