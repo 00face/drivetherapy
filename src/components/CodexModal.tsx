@@ -39,6 +39,7 @@ interface CodexModalProps {
   initialTopicId?: CodexTopicId | null;
   initialTab?: HelpTabId | null;
   onOpenWelcomeSplash?: () => void;
+  onStartLiveWalkthrough?: () => void;
 }
 
 const POLICY_TABS = new Set<HelpTabId>(['privacy', 'data', 'security', 'tos']);
@@ -49,6 +50,7 @@ export const CodexModal: React.FC<CodexModalProps> = ({
   initialTopicId,
   initialTab,
   onOpenWelcomeSplash,
+  onStartLiveWalkthrough,
 }) => {
   const { t } = useTranslation();
   const [activeTab, setActiveTab] = useState<HelpTabId>('all');
@@ -138,6 +140,20 @@ export const CodexModal: React.FC<CodexModalProps> = ({
             </div>
           </div>
           <div className="flex items-center gap-2 shrink-0">
+            {onStartLiveWalkthrough && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onStartLiveWalkthrough();
+                }}
+                className="min-h-[44px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
+                title="Launch Castor’s interactive step-by-step walkthrough (waits for OAuth, Drive, Photos Picker & Export)"
+              >
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Castor Live Walkthrough</span>
+              </button>
+            )}
             {onOpenWelcomeSplash && (
               <button
                 type="button"

@@ -186,6 +186,7 @@ const GoogleMusicPlayerModal = lazy(() => import('./components/GoogleMusicPlayer
 const ButlerConciergeModal = lazy(() => import('./components/ButlerConciergeModal').then((m) => ({ default: m.ButlerConciergeModal })));
 const FileFormatDatabaseModal = lazy(() => import('./components/FileFormatDatabaseModal').then((m) => ({ default: m.FileFormatDatabaseModal })));
 import { InteractiveTourOverlay } from './components/InteractiveTourOverlay';
+import { CastorLiveWalkthrough } from './components/CastorLiveWalkthrough';
 import { FloatingGCommsButton } from './components/FloatingGCommsButton';
 import {
   DisplayTier,
@@ -359,6 +360,7 @@ export default function App() {
     return () => window.removeEventListener('online', onOnline);
   }, []);
   const [isNotificationCenterOpen, setIsNotificationCenterOpen] = useState(false);
+  const [isLiveWalkthroughOpen, setIsLiveWalkthroughOpen] = useState(false);
   const [isWelcomeSplashOpen, setIsWelcomeSplashOpen] = useState(() => {
     try {
       return localStorage.getItem('dt_disable_welcome_splash_v1') !== 'true';
@@ -4299,6 +4301,21 @@ export default function App() {
         initialTopicId={codexTopicId}
         initialTab={codexTab}
         onOpenWelcomeSplash={() => setIsWelcomeSplashOpen(true)}
+        onStartLiveWalkthrough={() => {
+          setIsCodexOpen(false);
+          setIsLiveWalkthroughOpen(true);
+        }}
+      />
+
+      <CastorLiveWalkthrough
+        isOpen={isLiveWalkthroughOpen}
+        onClose={() => setIsLiveWalkthroughOpen(false)}
+        isAuthenticated={Boolean(user)}
+        userEmail={user?.email}
+        onSignIn={handleSignIn}
+        onNavigateMode={(mode) => setCurrentMode(mode)}
+        onOpenMusicPlayer={() => setIsGoogleMusicOpen(true)}
+        onOpenBatchExport={() => setIsBatchExportOpen(true)}
       />
 
       {/* Google Studio Workbench */}
